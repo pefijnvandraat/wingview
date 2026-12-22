@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WING Snapshot Viewer</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #101724; color: #eef4fa; line-height: 1.5; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header, main { max-width: 100rem; margin: auto; padding: 1.5rem clamp(1rem, 3vw, 3rem); }
+    header { border-bottom: 1px solid #354256; }
+    .eyebrow { color: #8ddbd0; font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: .25rem 0; font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.15; }
+    h2 { font-size: 1.25rem; margin: 0 0 .5rem; }
+    p { margin: .5rem 0; }
+    .muted { color: #c1ccda; }
+    .panel { background: #182333; border: 1px solid #35465b; border-radius: .75rem; padding: 1.2rem; margin-bottom: 1rem; }
+    .upload { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem 2rem; }
+    .field { display: grid; gap: .35rem; }
+    label { font-weight: 650; }
+    input { font: inherit; max-width: 100%; }
+    input[type=file] { min-height: 3rem; padding: .5rem; border: 1px solid #91a2b6; border-radius: .4rem; background: #101724; }
+    input[type=search] { min-height: 3rem; border: 1px solid #91a2b6; border-radius: .4rem; padding: .55rem .75rem; background: #101724; color: #fff; width: min(100%, 28rem); }
+    :focus-visible { outline: 3px solid #82e1d3; outline-offset: 3px; }
+    #status { min-height: 1.5em; margin: .75rem 0 0; }
+    .error { color: #ffb8a8; }
+    .summary { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; color: #c1ccda; }
+    .summary strong { color: #fff; }
+    .graph-wrap { overflow: auto; border: 1px solid #35465b; border-radius: .5rem; background: #101724; max-height: 68vh; }
+    svg { display: block; min-width: 100%; }
+    .edge { fill: none; stroke: #77aeb4; stroke-opacity: .55; stroke-width: 1.5; }
+    .edge.alternate { stroke: #d3a66c; stroke-dasharray: 5 4; }
+    .node { fill: #22354a; stroke: #64839a; }
+    .node.source { fill: #173c3d; stroke: #69b4a9; }
+    .node.output { fill: #403328; stroke: #bd9a70; }
+    .node-label { fill: #f3f7fa; font: 12px system-ui, sans-serif; }
+    .column-label { fill: #a9bacb; font: 700 12px system-ui, sans-serif; letter-spacing: .08em; }
+    table { border-collapse: collapse; width: 100%; text-align: left; }
+    th, td { padding: .65rem; border-bottom: 1px solid #35465b; vertical-align: top; overflow-wrap: anywhere; }
+    th { color: #b7c8d8; }
+    .table-wrap { overflow-x: auto; }
+    caption { text-align: left; padding: .5rem 0; color: #c1ccda; }
+    .legend { display: flex; gap: 1.2rem; flex-wrap: wrap; font-size: .9rem; color: #c1ccda; }
+    .legend span::before { content: ""; display: inline-block; width: 1.5rem; border-top: 2px solid #77aeb4; margin-right: .4rem; vertical-align: middle; }
+    .legend .alt::before { border-color: #d3a66c; border-top-style: dashed; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="eyebrow">Offline routing explorer</div>
+    <h1>WING Snapshot Viewer</h1>
+    <p class="muted">See how sources, channels, mixes and outputs are connected.</p>
+  </header>
+  <main>
+    <section class="panel" aria-labelledby="open-heading">
+      <h2 id="open-heading">Open a snapshot</h2>
+      <div class="upload">
+        <div class="field">
+          <label for="snapshot">WING snapshot file</label>
+          <span id="file-help" class="muted">Choose a WING or WING-Edit snapshot. Your file stays on this device.</span>
+          <input id="snapshot" type="file" accept=".snap,.json,.10,.11,.9" aria-describedby="file-help status">
+        </div>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="results" hidden aria-labelledby="routes-heading">
+      <div class="panel">
+        <h2 id="routes-heading">Routing network</h2>
+        <div id="summary" class="summary"></div>
+        <p class="muted">Shows configured input patches, enabled sends and output patches. Dashed lines are alternate inputs; both input choices are shown. Routing does not guarantee audible signal: mutes, faders, automatic source switching and processing are not evaluated. Bus, main and matrix output patches are shown separately using their stored source numbers; these numbers are not mapped to mix strips. Effects, monitor and matrix direct-input routing are not included.</p>
+        <p id="warning" class="muted"></p>
+        <div class="field">
+          <label for="filter">Find a route</label>
+          <input id="filter" type="search" placeholder="Channel, source or output name">
+        </div>
+        <p class="legend"><span>Configured route</span><span class="alt">Alternate input</span></p>
+        <div class="graph-wrap">
+          <svg id="graph" role="img" aria-label="Snapshot routing network. The routing table following the diagram contains the same information."></svg>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Route details</h2>
+        <div class="table-wrap">
+          <table>
+            <caption id="table-caption">Configured connections</caption>
+            <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Connection</th></tr></thead>
+            <tbody id="route-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    "use strict";
+    const fileInput = document.getElementById("snapshot");
+    const status = document.getElementById("status");
+    const results = document.getElementById("results");
+    const filter = document.getElementById("filter");
+    const svgNS = "http://www.w3.org/2000/svg";
+    let routes = [];
+    let nodes = new Map();
+    let loadId = 0;
+    const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
+    const entries = value => object(value) ? Object.entries(value) : [];
+    const numberKey = key => /^[1-9]\d*$/.test(key);
+    const labelName = (id, name) => typeof name === "string" && name.trim() ? `${id} · ${name.trim()}` : id;
+
+    function parseSnapshot(data) {
+      if (!object(data) || !object(data.ae_data)) throw new Error("This is not a supported WING snapshot: audio engine data is missing.");
+      const ae = data.ae_data;
+      if (!object(ae.io) || !object(ae.io.in) || !object(ae.io.out) || !object(ae.ch)) {
+        throw new Error("This snapshot is incomplete or unsupported: input, output or channel routing is missing. Export a full snapshot and try again.");
+      }
+      if (!entries(ae.ch).some(([key, strip]) => numberKey(key) && object(strip) && object(strip.in) && object(strip.in.conn))) {
+        throw new Error("This snapshot has no readable channel input routing. Export a full snapshot and try again.");
+      }
+      const foundNodes = new Map();
+      const foundRoutes = [];
+      let skipped = 0;
+      function node(id, column, name) {
+        const display = id.replace(/^(SRC|OUT):/, "").replace(/^PATCH:/, "Output source ");
+        if (!foundNodes.has(id)) foundNodes.set(id, { id, column, label: labelName(display, name) });
+        else if (typeof name === "string" && name.trim()) foundNodes.get(id).label = labelName(display, name);
+        return id;
+      }
+      function route(from, to, kind) { foundRoutes.push({ from, to, kind }); }
+      function source(group, n) {
+        if (typeof group !== "string" || !group || !Number.isInteger(n) || n < 1) { skipped++; return null; }
+        if (group.toUpperCase() === "OFF") return null;
+        const id = `SRC:${group}.${n}`;
+        return node(id, 0, ae.io.in[group]?.[n]?.name);
+      }
+      const stripGroups = [["ch", "CH", 1], ["aux", "AUX", 1], ["bus", "BUS", 2], ["main", "MAIN", 3], ["mtx", "MTX", 4]];
+      for (const [section, group, column] of stripGroups) {
+        if (ae[section] !== undefined && !object(ae[section])) throw new Error(`This snapshot has an invalid ${group} section. Export a full snapshot and try again.`);
+        for (const [n, strip] of entries(ae[section])) {
+          if (!numberKey(n) || !object(strip)) { skipped++; continue; }
+          node(`${group}.${n}`, column, strip.name);
+        }
+      }
+      for (const [section, group] of [["ch", "CH"], ["aux", "AUX"]]) {
+        for (const [n, strip] of entries(ae[section])) {
+          if (!numberKey(n) || !object(strip)) continue;
+          const target = `${group}.${n}`;
+          if (!object(strip.in) || !object(strip.in.conn)) { skipped++; continue; }
+          const patch = strip.in.conn;
+          const primary = source(patch.grp, patch.in);
+          const alternate = source(patch.altgrp, patch.altin);
+          if (primary) route(primary, target, "Main input");
+          if (alternate) route(alternate, target, "Alternate input");
+        }
+      }
+      for (const [section, group] of [["ch", "CH"], ["aux", "AUX"], ["bus", "BUS"], ["main", "MAIN"]]) {
+        for (const [n, strip] of entries(ae[section])) {
+          if (!numberKey(n) || !object(strip)) continue;
+          for (const [key, send] of entries(strip.main)) {
+            if (!numberKey(key) || !object(send) || typeof send.on !== "boolean") { skipped++; continue; }
+            if (send.on) route(`${group}.${n}`, node(`MAIN.${key}`, 3, ae.main?.[key]?.name), "Main send");
+          }
+          for (const [key, send] of entries(strip.send)) {
+            const match = /^(?:MX([1-9]\d*)|([1-9]\d*))$/.exec(key);
+            if (!match || !object(send) || typeof send.on !== "boolean") { skipped++; continue; }
+            if (send.on) {
+              const targetGroup = match[1] ? "MTX" : "BUS";
+              const targetNumber = match[1] || match[2];
+              route(`${group}.${n}`, node(`${targetGroup}.${targetNumber}`, targetGroup === "BUS" ? 2 : 4, ae[targetGroup === "BUS" ? "bus" : "mtx"]?.[targetNumber]?.name), "Send");
+            }
+          }
+        }
+      }
+      for (const [group, outputs] of entries(ae.io.out)) {
+        if (!object(outputs)) { skipped++; continue; }
+        for (const [n, patch] of entries(outputs)) {
+          if (!numberKey(n) || !object(patch) || typeof patch.grp !== "string" || !Number.isInteger(patch.in) || patch.in < 1) { skipped++; continue; }
+          if (patch.grp.toUpperCase() === "OFF") continue;
+          const out = node(`OUT:${group}.${n}`, 5);
+          const internal = ["BUS", "MAIN", "MTX"].includes(patch.grp);
+          const from = internal
+            ? node(`PATCH:${patch.grp}.${patch.in}`, 4)
+            : source(patch.grp, patch.in);
+          if (from) route(from, out, "Output patch");
+        }
+      }
+      return { nodes: foundNodes, routes: foundRoutes, skipped };
+    }
+
+    function svgElement(tag, attributes) {
+      const element = document.createElementNS(svgNS, tag);
+      for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+      return element;
+    }
+    function render() {
+      const query = filter.value.trim().toLocaleLowerCase();
+      const visible = routes.filter(r => `${nodes.get(r.from).label} ${nodes.get(r.to).label} ${r.kind}`.toLocaleLowerCase().includes(query));
+      const ids = new Set(visible.flatMap(r => [r.from, r.to]));
+      const columns = Array.from({ length: 6 }, () => []);
+      for (const id of ids) columns[nodes.get(id).column].push(nodes.get(id));
+      columns.forEach(col => col.sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })));
+      const graph = document.getElementById("graph");
+      graph.replaceChildren();
+      graph.setAttribute("aria-label", `Routing diagram showing ${visible.length} connections. The same connections are listed in the table below.`);
+      const width = 1450, rowHeight = 38, top = 45;
+      const height = Math.max(100, top + Math.max(...columns.map(c => c.length), 0) * rowHeight + 20);
+      graph.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      graph.style.width = `${width}px`;
+      graph.style.height = `${height}px`;
+      const defs = svgElement("defs", {});
+      const marker = svgElement("marker", { id: "arrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" });
+      marker.append(svgElement("path", { d: "M 0 0 L 10 5 L 0 10 z", fill: "#a9c5c6" }));
+      defs.append(marker); graph.append(defs);
+      const positions = new Map();
+      const labels = ["INPUTS", "CHANNELS", "BUSES", "MAINS", "MATRICES / OUTPUT SOURCES", "OUTPUTS"];
+      columns.forEach((column, i) => {
+        const x = 20 + i * 240;
+        const heading = svgElement("text", { x, y: 22, class: "column-label" });
+        heading.textContent = labels[i];
+        graph.append(heading);
+        column.forEach((item, index) => positions.set(item.id, { x, y: top + index * rowHeight }));
+      });
+      for (const edge of visible) {
+        const a = positions.get(edge.from), b = positions.get(edge.to);
+        const x1 = a.x + 200, x2 = b.x, y1 = a.y + 13, y2 = b.y + 13;
+        const bend = Math.max(25, Math.abs(x2 - x1) / 2);
+        graph.append(svgElement("path", { d: `M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}`, class: `edge${edge.kind === "Alternate input" ? " alternate" : ""}`, "marker-end": "url(#arrow)" }));
+      }
+      columns.forEach((column, i) => column.forEach(item => {
+        const { x, y } = positions.get(item.id);
+        graph.append(svgElement("rect", { x, y, width: 200, height: 27, rx: 5, class: `node${i === 0 ? " source" : i === 5 ? " output" : ""}` }));
+        const text = svgElement("text", { x: x + 7, y: y + 18, class: "node-label" });
+        text.textContent = item.label.length > 26 ? `${item.label.slice(0, 25)}…` : item.label;
+        const title = svgElement("title", {}); title.textContent = item.label; text.append(title);
+        graph.append(text);
+      }));
+      const body = document.getElementById("route-rows");
+      body.replaceChildren();
+      for (const edge of visible) {
+        const row = document.createElement("tr");
+        for (const value of [nodes.get(edge.from).label, nodes.get(edge.to).label, edge.kind]) {
+          const cell = document.createElement("td"); cell.textContent = value; row.append(cell);
+        }
+        body.append(row);
+      }
+      document.getElementById("table-caption").textContent = `${visible.length} of ${routes.length} configured connections${query ? " match your search" : ""}.`;
+    }
+
+    fileInput.addEventListener("change", async () => {
+      const id = ++loadId;
+      results.hidden = true;
+      status.className = "";
+      fileInput.removeAttribute("aria-invalid");
+      if (!fileInput.files.length) { status.textContent = ""; return; }
+      const file = fileInput.files[0];
+      try {
+        if (file.size > 25 * 1024 * 1024) throw new Error("This file is larger than 25 MB. Choose a smaller snapshot.");
+        const text = await file.text();
+        if (id !== loadId) return;
+        let data;
+        try { data = JSON.parse(text.replace(/^\uFEFF/, "")); }
+        catch (error) {
+          if (!(error instanceof SyntaxError)) throw error;
+          throw new Error("This file is not valid snapshot JSON. Check that it is an uncompressed WING snapshot.");
+        }
+        const parsed = parseSnapshot(data);
+        nodes = parsed.nodes; routes = parsed.routes;
+        filter.value = "";
+        document.getElementById("summary").textContent = `${file.name} · ${routes.length} connections · ${new Set(routes.flatMap(r => [r.from, r.to])).size} connected points`;
+        document.getElementById("warning").textContent = parsed.skipped ? `${parsed.skipped} routing entries could not be understood and were skipped. The diagram may be incomplete.` : (!routes.length ? "No supported connections were found in this snapshot." : "");
+        render();
+        results.hidden = false;
+        status.textContent = "Snapshot opened on this device.";
+      } catch (error) {
+        if (id !== loadId) return;
+        fileInput.setAttribute("aria-invalid", "true");
+        status.className = "error";
+        status.textContent = error instanceof Error ? error.message : "The file could not be read. Try another snapshot.";
+      }
+    });
+    filter.addEventListener("input", render);
+  </script>
+</body>
+</html>
