@@ -6,6 +6,10 @@ The diagram and searchable table show input patches (including alternate inputs)
 
 The viewer expects a full JSON snapshot with audio engine input, output and channel routing. Partial snapshots and other formats may not be supported.
 
+After loading a snapshot, open **Snapshot review and listening checks** below the diagram for offline, read-only prompts. It checks channel low-cut filters at 250 Hz or above, main input sources assigned to multiple channels, muted main input sources, and enabled pre-fader main sends. The 250 Hz threshold is a review prompt, not a recommended limit. Each item includes the saved setting, possible impact and a practical check; these choices can be intentional. The review notes missing or unreadable data and limits the displayed results to 100.
+
+The review does not assess alternate inputs, automatic switching, live levels, loudspeakers, effects, EQ, dynamics, mute groups or all routing and processing. It cannot determine operator intent, sound quality or safety, and it does not change the snapshot. The routing diagram remains a view of configured connections, not an indication of audible signal. WING source and send behavior is described in the [Behringer routing guide](https://docs.behringer.com/mixers/2.-sources-channels-buses-and-outputs) and [input-channel guide](https://docs.behringer.com/mixers/6.-channel-processing/6.1-input-channels); the snapshot field names correspond to the [WING OSC documentation](https://wing-docs.com/pdf/OSC_Documentation.pdf) and [WING OSC field reference](https://github.com/ldenman/studio-setup/blob/main/WING-OSC-REFERENCE.md).
+
 The map automatically fits the available width. Use zoom or Actual size to inspect details, and scroll to see the rest of the map. Select a point in the network to focus its connected paths. Use the arrow keys to move between points and Enter or Space to select one. The controls zoom, rotate, enter or exit full screen, and reset the view to the fitted size. Searching filters the diagram and route table; both also reflect the selected paths.
 
 Choose a view beside the file picker:
