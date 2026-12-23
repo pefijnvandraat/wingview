@@ -17,7 +17,7 @@
     .privacy { display: inline-flex; align-items: center; gap: .5rem; color: #3c6156; font-size: .77rem; font-weight: 700; white-space: nowrap; }
     .privacy::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: #4b9669; }
     main { padding-block: 1rem 4rem; }
-    .intro { margin-bottom: 1rem; }
+    .intro { display: grid; grid-template-columns: minmax(0, 2fr) minmax(14rem, 1fr); align-items: start; gap: .75rem; margin-bottom: 1rem; }
     h1 { margin: 0; font-size: clamp(1rem, .9rem + .4vw, 1.2rem); line-height: 1.15; letter-spacing: -.04em; font-weight: 750; }
     h2 { font-size: 1.2rem; margin: 0; letter-spacing: -.025em; }
     p { margin: .5rem 0; }
@@ -27,7 +27,8 @@
     .upload-meta { display: flex; flex-wrap: wrap; gap: .2rem 1rem; margin-top: .3rem; font-size: .8rem; }
     .field { display: grid; gap: .25rem; min-width: 0; }
     label { font-size: .84rem; font-weight: 700; }
-    input { font: inherit; max-width: 100%; }
+    input, select { font: inherit; max-width: 100%; }
+    select { min-height: 2.75rem; width: 100%; padding: .5rem; border: 1px solid #aebfb7; border-radius: .6rem; background: #fff; color: #172826; }
     input[type=file] { width: 100%; min-height: 3.4rem; padding: .38rem; border: 1px solid #b6c8be; border-radius: .65rem; background: #fbfcfa; color: #456059; font-size: .85rem; }
     input[type=file]::file-selector-button { border: 0; border-radius: .45rem; padding: .65rem .85rem; margin-right: .8rem; background: #204c40; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
     input[type=search] { min-height: 3rem; border: 1px solid #aebfb7; border-radius: .6rem; padding: .65rem .85rem; background: #fff; color: #172826; width: min(100%, 23rem); }
@@ -40,11 +41,21 @@
     .workspace { padding: clamp(1rem, 2vw, 1.5rem); margin-bottom: 1.15rem; }
     .workspace:fullscreen { width: 100%; height: 100%; overflow: auto; margin: 0; border-radius: 0; background: #fff; }
     .workspace:fullscreen .graph-wrap { max-height: 60dvh; }
+    .fullscreen-view { display: none; }
+    .workspace:fullscreen .fullscreen-view { display: grid; width: min(100%, 20rem); margin-top: .5rem; }
     .summary { color: #5b716a; font-size: .88rem; margin-top: .35rem; overflow-wrap: anywhere; }
+    #warning:empty { display: none; }
     .graph-wrap { overflow: auto; border: 1px solid #dbe5df; border-radius: .75rem; background-color: #f8faf8; background-image: radial-gradient(#dbe7e0 1px, transparent 1px); background-size: 20px 20px; max-height: 68dvh; }
     svg { display: block; min-width: 100%; }
     .edge { fill: none; stroke: #438577; stroke-opacity: .65; stroke-width: 1.5; }
     .edge.alternate { stroke: #b27836; stroke-dasharray: 5 4; }
+    .edge.dim, .graph-node.dim { opacity: .14; }
+    .flow-pulse { fill: none; stroke: #143f31; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 3 28; pointer-events: none; }
+    @media (prefers-reduced-motion: no-preference) {
+      .flow-playing .flow-pulse { animation: flow var(--flow-duration, 2s) linear infinite; }
+      .flow-reverse .flow-pulse { animation-direction: reverse; }
+      @keyframes flow { to { stroke-dashoffset: -31; } }
+    }
     .node { stroke-width: 1.5; }
     .node.source { fill: #dcefe1; stroke: #48866b; }
     .node.channel { fill: #e4efff; stroke: #527cb2; }
@@ -57,13 +68,37 @@
     .column-label { fill: #54746a; font: 700 12px system-ui, sans-serif; letter-spacing: .08em; }
     .graph-node { cursor: pointer; }
     .graph-node:hover .node, .graph-node:focus-visible .node, .graph-node[aria-pressed="true"] .node { stroke: #176345; stroke-width: 3; }
-    #graph { min-width: 0; }
+    #graph { min-width: 0; margin-inline: auto; }
     .toolbar { display: flex; align-items: end; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap; margin-block: .75rem .5rem; }
     .toolbar .field { flex: 1 1 17rem; }
     .map-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; margin-bottom: .5rem; }
     .map-controls button { min-width: 2.75rem; min-height: 2.75rem; border: 1px solid #b6c8be; border-radius: .55rem; background: #fff; padding: .5rem; color: #234a3c; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
     .map-controls button:hover { background: #eaf3e9; }
     .map-controls button:active { background: #dcebdd; }
+    .mode-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin: .5rem 0; }
+    .mode-controls .field { flex: 1 1 12rem; }
+    .mode-controls button, .matrix-controls button, .mix-strip { min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid #b6c8be; border-radius: .55rem; background: #fff; color: #234a3c; font: inherit; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .55; }
+    .mode-note { font-size: .82rem; color: #526e64; }
+    .desk-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    .desk-group { min-width: 0; }
+    .desk-group h3 { margin: .5rem 0; font-size: .9rem; }
+    .desk-strips { display: flex; gap: .5rem; overflow: auto; padding: .25rem; }
+    .mix-strip { flex: 0 0 9rem; text-align: left; overflow-wrap: anywhere; border-top: 5px solid #48866b; }
+    .mix-strip.channel { border-top-color: #527cb2; } .mix-strip.bus { border-top-color: #8766ad; }
+    .mix-strip.main { border-top-color: #b36c4f; } .mix-strip.matrix { border-top-color: #438d8a; }
+    .mix-strip.patch { border-top-color: #737e90; } .mix-strip.output { border-top-color: #a67b36; }
+    .mix-strip[aria-pressed="true"] { outline: 3px solid #397f5b; outline-offset: -3px; background: #eaf3e9; }
+    .mix-strip small { display: block; color: #526e64; }
+    .desk-detail, .matrix-detail { padding: .75rem; margin: .5rem 0; background: #f2f6f2; border-radius: .6rem; overflow-wrap: anywhere; }
+    .matrix-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+    .matrix-wrap { overflow: auto; max-height: 60dvh; border: 1px solid #dbe5df; }
+    .matrix-wrap th, .matrix-wrap td { min-width: 8rem; }
+    .matrix-wrap thead th { z-index: 2; }
+    .matrix-wrap th[scope=row] { position: sticky; left: 0; top: auto; z-index: 1; }
+    .matrix-wrap th:first-child { left: 0; }
+    .matrix-wrap thead th:first-child { z-index: 3; }
+    .matrix-wrap button { min-width: 2.75rem; min-height: 2.75rem; border: 1px solid #397f5b; border-radius: .4rem; background: #e5f3e7; color: #174e38; font: inherit; cursor: pointer; }
     .zoom-level { min-width: 2.8rem; text-align: center; color: #526e64; font-size: .82rem; font-variant-numeric: tabular-nums; }
     .map-status { margin: 0 0 .7rem; color: #466c5c; font-size: .85rem; overflow-wrap: anywhere; }
     .legend { display: flex; gap: .4rem; flex-wrap: wrap; font-size: .75rem; color: #5a7169; margin: 0 0 .5rem; }
@@ -101,11 +136,17 @@
     .empty p { max-width: 24rem; margin: .5rem auto 0; font-size: .9rem; }
     [hidden] { display: none !important; }
     @media (max-width: 48rem) {
+      .intro { grid-template-columns: minmax(0, 1fr); }
+      .intro .upload-card:last-child .field { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .5rem; }
+      .intro .upload-card { padding: .5rem .75rem; }
+      main { padding-top: .75rem; }
+      input[type=file] { min-height: 2.9rem; }
+      input[type=file]::file-selector-button { padding: .5rem .7rem; }
       .topbar, main { width: min(100% - 2rem, 90rem); }
       .privacy { font-size: .7rem; }
       .workspace { padding: .75rem; }
       .empty { min-height: 14rem; padding: 1.5rem; }
-      .toolbar { align-items: stretch; }
+      .toolbar { align-items: stretch; margin-block: .5rem .35rem; }
       input[type=search] { width: 100%; }
       th, td { min-width: 8rem; }
     }
@@ -133,6 +174,20 @@
           <p id="status" role="status" aria-live="polite"></p>
         </div>
       </section>
+      <section class="panel upload-card">
+        <div class="field">
+          <label for="view-mode">Choose a view</label>
+          <select id="view-mode">
+            <option value="network">Routing network</option>
+            <option value="metro">Metro map</option>
+            <option value="trace">Trace one signal</option>
+            <option value="desk">Mixing desk</option>
+            <option value="matrix">Routing matrix</option>
+            <option value="orbit">Orbit view</option>
+            <option value="flow">Flow animation</option>
+          </select>
+        </div>
+      </section>
     </div>
     <section id="empty-state" class="panel empty" aria-labelledby="empty-heading">
       <div>
@@ -148,6 +203,7 @@
             <h2 id="routes-heading" class="section-title">Routing network</h2>
             <div id="summary" class="summary"></div>
           </div>
+          <div class="field fullscreen-view"><label for="fullscreen-view-mode">Choose a view</label><select id="fullscreen-view-mode"></select></div>
         </div>
         <p id="warning" class="muted"></p>
         <div class="toolbar">
@@ -166,6 +222,17 @@
           <button type="button" id="reset-map">Reset view</button>
           <button type="button" id="fullscreen-map" aria-pressed="false">Full screen</button>
         </div>
+        <div id="trace-controls" class="mode-controls" hidden>
+          <div class="field"><label for="trace-point">Trace from a point</label><select id="trace-point"></select></div>
+          <div class="field"><label for="trace-step">Steps from selected point</label><input id="trace-step" type="range" min="1" max="1" value="1"><output id="trace-step-value" for="trace-step">1</output></div>
+        </div>
+        <div id="flow-controls" class="mode-controls" hidden>
+          <button type="button" id="flow-play">Play</button>
+          <div class="field"><label for="flow-speed">Speed</label><select id="flow-speed"><option value="4s">Slow</option><option value="2s" selected>Normal</option><option value="1s">Fast</option></select></div>
+          <div class="field"><label for="flow-direction">Direction</label><select id="flow-direction"><option value="forward">Along routes</option><option value="reverse">Reverse</option></select></div>
+          <div class="field"><label for="flow-filter">Connection type</label><select id="flow-filter"><option value="">All connections</option><option>Main input</option><option>Alternate input</option><option>Main send</option><option>Send</option><option>Output patch</option></select></div>
+        </div>
+        <p id="mode-note" class="mode-note"></p>
         <ul class="type-legend" aria-label="Routing element types" role="list">
           <li class="source">Input</li><li class="channel">Channel / aux</li><li class="bus">Bus</li><li class="main">Main</li><li class="matrix">Matrix</li><li class="patch">Output source</li><li class="output">Output</li>
         </ul>
@@ -174,7 +241,17 @@
         <div class="graph-wrap" role="region" aria-label="Scrollable routing diagram" tabindex="0">
           <svg id="graph" role="group" aria-label="Snapshot routing network. Select a point to focus its connected paths."></svg>
         </div>
-        <p class="hint">The map fits its width automatically. Use zoom or Actual size to read details. Select a point to focus its connected paths. Use arrow keys to move between points and Enter or Space to select. Scroll to explore; use Reset view to return. Configured routes may not carry audio. The same routes are listed below.</p>
+        <div id="desk-view" hidden><div id="desk-detail" class="desk-detail" role="status"></div><div id="desk-groups" class="desk-groups"></div></div>
+        <div id="matrix-view" hidden>
+          <div class="matrix-controls">
+            <button type="button" id="matrix-prev-sources">Previous sources</button><button type="button" id="matrix-next-sources">Next sources</button>
+            <button type="button" id="matrix-prev-targets">Previous destinations</button><button type="button" id="matrix-next-targets">Next destinations</button>
+            <span id="matrix-page" class="mode-note"></span>
+          </div>
+          <p id="matrix-detail" class="matrix-detail" role="status">Select a connected cell for details.</p>
+          <div class="matrix-wrap" role="region" aria-label="Scrollable routing matrix" tabindex="0"><table id="matrix-table"></table></div>
+        </div>
+        <p class="hint">The diagram fits its width automatically. Use zoom or Actual size to read details. Use arrow keys to move between diagram points and Enter or Space to select. Scroll to explore; use Reset view to return. Configured routes may not carry audio. The same routes are listed below.</p>
         <details>
           <summary>What does this map show?</summary>
           <p>Shows configured input patches, enabled sends and output patches. Dashed lines are alternate inputs; both input choices are shown. Routing does not guarantee audible signal: mutes, faders, automatic source switching and processing are not evaluated. Bus, main and matrix output patches are shown separately using their stored source numbers; these numbers are not mapped to mix strips. Effects, monitor and matrix direct-input routing are not included.</p>
@@ -319,6 +396,7 @@
       const { width, height } = graph.viewBox.baseVal;
       if (!width || !height || !graphWrap.clientWidth) return;
       fitScale = Math.min(1, graphWrap.clientWidth / width);
+      if (viewMode.value === "orbit") fitScale = Math.min(fitScale, window.innerHeight * .6 / height);
       graph.style.width = `${width * fitScale * zoom}px`;
       graph.style.height = `${height * fitScale * zoom}px`;
     }
@@ -336,18 +414,256 @@
       const lane = a.y + 33;
       return `M ${x1} ${y1} H ${startGutter} V ${lane} H ${endGutter} V ${y2} H ${x2}`;
     }
+    const viewMode = document.getElementById("view-mode");
+    const tracePoint = document.getElementById("trace-point");
+    const traceStep = document.getElementById("trace-step");
+    const flowPlay = document.getElementById("flow-play");
+    const flowSpeed = document.getElementById("flow-speed");
+    const flowDirection = document.getElementById("flow-direction");
+    const flowFilter = document.getElementById("flow-filter");
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let flowPlaying = false;
+    let traceDepth = 1;
+    let matrixSourcePage = 0, matrixTargetPage = 0;
+    let matrixAutoTarget = true;
+    const matrixPageSize = 10;
+    const typeOf = id => id.startsWith("SRC:") ? "source" : id.startsWith("OUT:") ? "output" : id.startsWith("PATCH:") ? "patch" : id.startsWith("BUS.") ? "bus" : id.startsWith("MAIN.") ? "main" : id.startsWith("MTX.") ? "matrix" : "channel";
+    const typeNames = { source: "Input", channel: "Channel / aux", bus: "Bus", main: "Main", matrix: "Matrix", patch: "Output source", output: "Output" };
+    const sortNodes = list => list.sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+    function traceLevels(root, edges) {
+      const downstream = new Map([[root, 0]]), upstream = new Map([[root, 0]]);
+      for (const [direction, distances] of [["from", downstream], ["to", upstream]]) {
+        const queue = [root];
+        for (let i = 0; i < queue.length; i++) {
+          const current = queue[i];
+          for (const edge of edges) {
+            if (edge[direction] !== current) continue;
+            const next = edge[direction === "from" ? "to" : "from"];
+            if (!distances.has(next)) { distances.set(next, distances.get(current) + 1); queue.push(next); }
+          }
+        }
+      }
+      return { downstream, upstream };
+    }
+    function renderDesk(edges, selected, focusSelected) {
+      const ids = new Set(edges.flatMap(edge => [edge.from, edge.to]));
+      const groups = document.getElementById("desk-groups");
+      const detail = document.getElementById("desk-detail");
+      groups.replaceChildren();
+      detail.replaceChildren();
+      if (selected && nodes.has(selected)) {
+        const title = document.createElement("strong");
+        title.textContent = nodes.get(selected).label;
+        detail.append(title);
+        const direct = edges.filter(edge => edge.from === selected || edge.to === selected);
+        const list = document.createElement("ul");
+        for (const edge of direct) {
+          const item = document.createElement("li");
+          item.textContent = `${nodes.get(edge.from).label} → ${nodes.get(edge.to).label} (${edge.kind})`;
+          list.append(item);
+        }
+        if (direct.length) detail.append(list);
+        else detail.append(document.createTextNode(" has no matching connections."));
+      } else detail.textContent = "Choose a strip to see its direct connections.";
+      let selectedButton;
+      for (const [type, name] of Object.entries(typeNames)) {
+        const items = sortNodes([...ids].filter(id => typeOf(id) === type).map(id => nodes.get(id)));
+        if (!items.length) continue;
+        const section = document.createElement("section");
+        section.className = "desk-group";
+        const heading = document.createElement("h3"); heading.textContent = name;
+        const strips = document.createElement("div"); strips.className = "desk-strips";
+        for (const item of items) {
+          const button = document.createElement("button");
+          button.type = "button"; button.className = `mix-strip ${type}`;
+          button.setAttribute("aria-pressed", String(item.id === selected));
+          button.append(document.createTextNode(item.label));
+          const typeLabel = document.createElement("small"); typeLabel.textContent = name;
+          button.append(typeLabel);
+          button.addEventListener("click", () => { selectedNode = item.id; render(true); });
+          strips.append(button);
+          if (item.id === selected) selectedButton = button;
+        }
+        section.append(heading, strips); groups.append(section);
+      }
+      if (focusSelected && selectedButton) selectedButton.focus();
+    }
+    function renderMatrix(edges) {
+      const sources = sortNodes([...new Set(edges.map(edge => edge.from))].map(id => nodes.get(id)));
+      const targets = sortNodes([...new Set(edges.map(edge => edge.to))].map(id => nodes.get(id)));
+      matrixSourcePage = Math.min(matrixSourcePage, Math.max(0, Math.ceil(sources.length / matrixPageSize) - 1));
+      if (matrixAutoTarget && sources.length) {
+        const firstSource = sources[matrixSourcePage * matrixPageSize].id;
+        const firstTarget = edges.find(edge => edge.from === firstSource).to;
+        matrixTargetPage = Math.floor(targets.findIndex(target => target.id === firstTarget) / matrixPageSize);
+      }
+      matrixAutoTarget = false;
+      matrixTargetPage = Math.min(matrixTargetPage, Math.max(0, Math.ceil(targets.length / matrixPageSize) - 1));
+      const sourceSlice = sources.slice(matrixSourcePage * matrixPageSize, (matrixSourcePage + 1) * matrixPageSize);
+      const targetSlice = targets.slice(matrixTargetPage * matrixPageSize, (matrixTargetPage + 1) * matrixPageSize);
+      const table = document.getElementById("matrix-table");
+      table.replaceChildren();
+      const caption = document.createElement("caption"); caption.textContent = "Sources are rows; destinations are columns. Select a connected cell for details.";
+      const head = document.createElement("thead"), header = document.createElement("tr");
+      const corner = document.createElement("th"); corner.scope = "col"; corner.textContent = "Source / destination"; header.append(corner);
+      for (const item of targetSlice) {
+        const th = document.createElement("th"); th.scope = "col"; th.textContent = item.label; header.append(th);
+      }
+      head.append(header);
+      const body = document.createElement("tbody");
+      for (const source of sourceSlice) {
+        const row = document.createElement("tr");
+        const heading = document.createElement("th"); heading.scope = "row"; heading.textContent = source.label; row.append(heading);
+        for (const target of targetSlice) {
+          const cell = document.createElement("td");
+          const matching = edges.filter(edge => edge.from === source.id && edge.to === target.id);
+          if (matching.length) {
+            const button = document.createElement("button"); button.type = "button";
+            button.textContent = String(matching.length);
+            button.setAttribute("aria-label", `${source.label} to ${target.label}: ${matching.length} connection${matching.length === 1 ? "" : "s"}`);
+            button.addEventListener("click", () => {
+              document.getElementById("matrix-detail").textContent = `${source.label} → ${target.label}: ${matching.map(edge => edge.kind).join(", ")}.`;
+            });
+            cell.append(button);
+          } else cell.textContent = "—";
+          row.append(cell);
+        }
+        body.append(row);
+      }
+      table.append(caption, head, body);
+      const range = (page, total) => total ? `${page * matrixPageSize + 1}–${Math.min((page + 1) * matrixPageSize, total)} of ${total}` : "0 of 0";
+      document.getElementById("matrix-page").textContent = `Sources ${range(matrixSourcePage, sources.length)}; destinations ${range(matrixTargetPage, targets.length)}.`;
+      document.getElementById("matrix-prev-sources").disabled = matrixSourcePage === 0;
+      document.getElementById("matrix-next-sources").disabled = (matrixSourcePage + 1) * matrixPageSize >= sources.length;
+      document.getElementById("matrix-prev-targets").disabled = matrixTargetPage === 0;
+      document.getElementById("matrix-next-targets").disabled = (matrixTargetPage + 1) * matrixPageSize >= targets.length;
+    }
+    function orbitPositions(root, edges) {
+      const incoming = new Set(edges.filter(edge => edge.to === root).map(edge => edge.from));
+      const outgoing = new Set(edges.filter(edge => edge.from === root && edge.to !== root).map(edge => edge.to));
+      incoming.delete(root);
+      const inner = sortNodes([...incoming].map(id => nodes.get(id)));
+      const outer = sortNodes([...outgoing].filter(id => !incoming.has(id)).map(id => nodes.get(id)));
+      const innerRadius = Math.max(240, inner.length * 40);
+      const outerRadius = Math.max(innerRadius + 200, outer.length * 40);
+      const radius = outer.length ? outerRadius : inner.length ? innerRadius : 0;
+      const dimension = Math.max(600, 2 * (radius + 140));
+      const center = dimension / 2;
+      const positions = new Map([[root, { x: center - 100, y: center - 13.5 }]]);
+      inner.forEach((item, index) => {
+        const angle = -Math.PI / 2 + 2 * Math.PI * index / inner.length;
+        positions.set(item.id, { x: center + Math.cos(angle) * innerRadius - 100, y: center + Math.sin(angle) * innerRadius - 13.5 });
+      });
+      function crossesInner(x, y, rect) {
+        const dx = x - center, dy = y - center;
+        let low = 0, high = 1;
+        for (const [start, delta, min, max] of [[center, dx, rect.x - 2, rect.x + 202], [center, dy, rect.y - 2, rect.y + 29]]) {
+          if (!delta) { if (start < min || start > max) return false; continue; }
+          const a = (min - start) / delta, b = (max - start) / delta;
+          low = Math.max(low, Math.min(a, b)); high = Math.min(high, Math.max(a, b));
+          if (low > high) return false;
+        }
+        return true;
+      }
+      const placed = inner.map(item => positions.get(item.id));
+      outer.forEach((item, index) => {
+        const preferred = -Math.PI / 2 + 2 * Math.PI * index / outer.length;
+        let best, fewestCrossings = Infinity;
+        for (let step = 0; step <= 360; step++) {
+          const offset = step === 0 ? 0 : (step % 2 ? 1 : -1) * Math.ceil(step / 2) * Math.PI / 180;
+          const x = center + Math.cos(preferred + offset) * outerRadius;
+          const y = center + Math.sin(preferred + offset) * outerRadius;
+          const candidate = { x: x - 100, y: y - 13.5 };
+          let crossings = 0;
+          for (const rect of placed) {
+            if (crossesInner(x, y, rect) || crossesInner(rect.x + 100, rect.y + 13.5, candidate) ||
+                (candidate.x < rect.x + 202 && candidate.x + 202 > rect.x && candidate.y < rect.y + 29 && candidate.y + 29 > rect.y)) crossings++;
+          }
+          if (crossings < fewestCrossings) { fewestCrossings = crossings; best = candidate; }
+          if (!crossings) break;
+        }
+        positions.set(item.id, best);
+        placed.push(best);
+      });
+      return { positions, width: dimension, height: dimension };
+    }
+    function orbitPath(a, b) {
+      const ax = a.x + 100, ay = a.y + 13.5, bx = b.x + 100, by = b.y + 13.5;
+      const dx = bx - ax, dy = by - ay;
+      if (!dx && !dy) return `M ${ax + 100} ${ay} c 50 -30 50 30 0 0`;
+      const scale = Math.min(100 / (Math.abs(dx) || Infinity), 13.5 / (Math.abs(dy) || Infinity));
+      return `M ${ax + dx * scale} ${ay + dy * scale} L ${bx - dx * scale} ${by - dy * scale}`;
+    }
     function render(focusSelected = false) {
+      const mode = viewMode.value;
+      document.getElementById("routes-heading").textContent = viewMode.selectedOptions[0].textContent;
+      document.getElementById("fullscreen-view-mode").value = mode;
       const query = filter.value.trim().toLocaleLowerCase();
-      const connected = selectedNode ? connectedRoutes(selectedNode) : null;
-      const visible = routes.filter(r => (!connected || connected.has(r)) && `${nodes.get(r.from).label} ${nodes.get(r.to).label} ${r.kind}`.toLocaleLowerCase().includes(query));
-      const ids = new Set(visible.flatMap(r => [r.from, r.to]));
+      const base = routes.filter(r => `${nodes.get(r.from).label} ${nodes.get(r.to).label} ${r.kind}`.toLocaleLowerCase().includes(query) && (mode !== "flow" || !flowFilter.value || r.kind === flowFilter.value));
+      const baseIds = new Set(base.flatMap(r => [r.from, r.to]));
+      if (selectedNode && !baseIds.has(selectedNode)) selectedNode = null;
+      if ((mode === "trace" || mode === "orbit") && !selectedNode && baseIds.size) selectedNode = sortNodes([...baseIds].map(id => nodes.get(id)))[0].id;
+      let visible = base;
+      let highlighted = null;
+      if (mode === "trace") {
+        const choices = sortNodes([...baseIds].map(id => nodes.get(id)));
+        tracePoint.replaceChildren();
+        for (const item of choices) {
+          const option = document.createElement("option"); option.value = item.id; option.textContent = item.label; tracePoint.append(option);
+        }
+        tracePoint.value = selectedNode || "";
+        const levels = selectedNode ? traceLevels(selectedNode, base) : { downstream: new Map(), upstream: new Map() };
+        const max = Math.max(1, ...levels.downstream.values(), ...levels.upstream.values());
+        traceDepth = Math.min(traceDepth, max);
+        traceStep.max = String(max); traceStep.value = String(traceDepth);
+        traceStep.setAttribute("aria-valuetext", `${traceDepth} of ${max} steps`);
+        document.getElementById("trace-step-value").textContent = `${traceDepth} of ${max}`;
+        highlighted = new Set(base.filter(edge => (levels.downstream.has(edge.from) && levels.downstream.get(edge.from) + 1 <= traceDepth) || (levels.upstream.has(edge.to) && levels.upstream.get(edge.to) + 1 <= traceDepth)));
+      } else if (mode === "orbit" || mode === "desk") {
+        if (selectedNode) visible = base.filter(edge => edge.from === selectedNode || edge.to === selectedNode);
+      } else if (selectedNode && mode !== "matrix") {
+        const connected = connectedRoutes(selectedNode);
+        visible = base.filter(edge => connected.has(edge));
+      }
+      const diagramEdges = mode === "trace" ? base : visible;
+      const ids = new Set(diagramEdges.flatMap(r => [r.from, r.to]));
+      if (mode === "orbit" && selectedNode) ids.add(selectedNode);
       const columns = Array.from({ length: 6 }, () => []);
       for (const id of ids) columns[nodes.get(id).column].push(nodes.get(id));
-      columns.forEach(col => col.sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })));
+      columns.forEach(sortNodes);
+      document.getElementById("trace-controls").hidden = mode !== "trace";
+      document.getElementById("flow-controls").hidden = mode !== "flow";
+      graphWrap.hidden = mode === "desk" || mode === "matrix";
+      document.querySelector(".legend").hidden = graphWrap.hidden;
+      document.getElementById("desk-view").hidden = mode !== "desk";
+      document.getElementById("matrix-view").hidden = mode !== "matrix";
+      for (const id of ["zoom-out", "zoom-level", "zoom-in", "actual-size", "rotate-map"]) document.getElementById(id).hidden = graphWrap.hidden;
+      const notes = {
+        network: "Select a point to focus its connected paths.",
+        metro: "Colored lines group connections by source. Stations can be selected; drag the map or scroll to pan.",
+        trace: "The selected point is traced both upstream and downstream. Other connections are faded.",
+        desk: "Choose an input, channel, bus or output strip to see its direct connections.",
+        matrix: "Browse the pages to find sources and destinations. Numbers mark connected cells.",
+        orbit: "Direct connections surround the selected point. Select another point to recenter.",
+        flow: "Moving pulses illustrate configured connections, not live audio. Playback starts paused."
+      };
+      const modeNote = document.getElementById("mode-note");
+      modeNote.hidden = mode === "network";
+      modeNote.textContent = notes[mode] + (mode === "flow" && motionPreference.matches ? " Animation is unavailable while reduced motion is enabled." : "");
+      flowPlay.disabled = motionPreference.matches;
+      flowPlay.textContent = flowPlaying ? "Pause" : "Play";
+      graph.classList.toggle("flow-playing", mode === "flow" && flowPlaying && !motionPreference.matches);
+      graph.classList.toggle("flow-reverse", flowDirection.value === "reverse");
+      graph.style.setProperty("--flow-duration", flowSpeed.value);
+      if (mode === "desk") renderDesk(base, selectedNode, focusSelected);
+      if (mode === "matrix") renderMatrix(base);
       graph.replaceChildren();
-      graph.setAttribute("aria-label", `Routing diagram showing ${visible.length} connections. Select a point to focus its connected paths. The same connections are listed in the table below.`);
-      const width = 1450, rowHeight = 38, top = 45;
-      const height = Math.max(100, top + Math.max(...columns.map(c => c.length), 0) * rowHeight + 20);
+      graph.setAttribute("aria-label", `Routing diagram showing ${diagramEdges.length} connections. Select a point to explore. The same connections are listed in the table below.`);
+      let width = 1450;
+      const rowHeight = 38, top = 45;
+      let height = Math.max(100, top + Math.max(...columns.map(c => c.length), 0) * rowHeight + 20);
+      let orbit;
+      if (mode === "orbit" && selectedNode) { orbit = orbitPositions(selectedNode, diagramEdges); width = orbit.width; height = orbit.height; }
       const rotated = rotation % 180 !== 0;
       const viewWidth = rotated ? height : width;
       const viewHeight = rotated ? width : height;
@@ -374,30 +690,39 @@
       const nodeElements = new Map();
       const labels = ["INPUTS", "CHANNELS", "BUSES", "MAINS", "MATRICES / OUTPUT SOURCES", "OUTPUTS"];
       columns.forEach((column, i) => {
+        if (orbit) { column.forEach(item => positions.set(item.id, orbit.positions.get(item.id))); return; }
         const x = 20 + i * 240;
         const heading = svgElement("text", { x, y: 22, class: "column-label" });
         heading.textContent = labels[i];
         drawing.append(heading);
         column.forEach((item, index) => positions.set(item.id, { x, y: top + index * rowHeight }));
       });
-      for (const edge of visible) {
+      const palette = ["#245f9c", "#a14b32", "#6d4aa1", "#246c57", "#a3590b", "#9a3e6e", "#425d84"];
+      const sourceColor = id => palette[[...id].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 0) % palette.length];
+      for (const edge of diagramEdges) {
         const a = positions.get(edge.from), b = positions.get(edge.to);
-        drawing.append(svgElement("path", { d: edgePath(a, b), class: `edge${edge.kind === "Alternate input" ? " alternate" : ""}`, "marker-end": "url(#arrow)" }));
+        const path = orbit ? orbitPath(a, b) : edgePath(a, b);
+        const line = svgElement("path", { d: path, class: `edge${edge.kind === "Alternate input" ? " alternate" : ""}${highlighted && !highlighted.has(edge) ? " dim" : ""}`, "marker-end": "url(#arrow)" });
+        if (mode === "metro") { line.style.stroke = sourceColor(edge.from); line.style.strokeWidth = "3"; }
+        drawing.append(line);
+        if (mode === "flow") drawing.append(svgElement("path", { d: path, class: "flow-pulse", "aria-hidden": "true" }));
       }
+      const highlightedIds = highlighted ? new Set([...highlighted].flatMap(edge => [edge.from, edge.to])) : null;
       let selectedElement = null;
       columns.forEach((column, i) => column.forEach(item => {
         const { x, y } = positions.get(item.id);
-        const group = svgElement("g", { class: "graph-node", role: "button", tabindex: item.id === initialFocus ? "0" : "-1", "aria-label": `Focus paths connected to ${item.label}`, "aria-pressed": String(item.id === selectedNode) });
-        const type = item.id.startsWith("SRC:") ? "source" : item.id.startsWith("OUT:") ? "output" : item.id.startsWith("PATCH:") ? "patch" : item.id.startsWith("BUS.") ? "bus" : item.id.startsWith("MAIN.") ? "main" : item.id.startsWith("MTX.") ? "matrix" : "channel";
-        group.append(svgElement("rect", { x, y, width: 200, height: 27, rx: 5, class: `node ${type}` }));
-        const text = svgElement("text", { x: x + 7, y: y + 18, class: "node-label" });
-        text.textContent = item.label.length > 26 ? `${item.label.slice(0, 25)}…` : item.label;
+        const group = svgElement("g", { class: `graph-node${highlightedIds && !highlightedIds.has(item.id) && item.id !== selectedNode ? " dim" : ""}`, role: "button", tabindex: item.id === initialFocus ? "0" : "-1", "aria-label": `${mode === "orbit" ? "Recenter on" : "Focus paths connected to"} ${item.label}`, "aria-pressed": String(item.id === selectedNode) });
+        group.append(svgElement("rect", { x, y, width: 200, height: 27, rx: mode === "metro" ? 13 : 5, class: `node ${typeOf(item.id)}` }));
+        if (mode === "metro") group.append(svgElement("circle", { cx: x + 13, cy: y + 13.5, r: 5, fill: "#fff", stroke: sourceColor(item.id), "stroke-width": 3 }));
+        const text = svgElement("text", { x: x + (mode === "metro" ? 24 : 7), y: y + 18, class: "node-label" });
+        const limit = mode === "metro" ? 23 : 26;
+        text.textContent = item.label.length > limit ? `${item.label.slice(0, limit - 1)}…` : item.label;
         const title = svgElement("title", {}); title.textContent = item.label; text.append(title);
         group.append(text);
         const select = () => {
           selectedNode = item.id;
-          filter.value = "";
-          zoom = 1.25;
+          traceDepth = 1;
+          if (mode === "network" || mode === "metro" || mode === "flow") zoom = 1.25;
           render(true);
         };
         group.addEventListener("click", select);
@@ -420,15 +745,16 @@
       }));
       const body = document.getElementById("route-rows");
       body.replaceChildren();
-      for (const edge of visible) {
+      const tableEdges = highlighted ? base.filter(edge => highlighted.has(edge)) : visible;
+      for (const edge of tableEdges) {
         const row = document.createElement("tr");
         for (const value of [nodes.get(edge.from).label, nodes.get(edge.to).label, edge.kind]) {
           const cell = document.createElement("td"); cell.textContent = value; row.append(cell);
         }
         body.append(row);
       }
-      document.getElementById("table-caption").textContent = `${visible.length} of ${routes.length} configured connections${query ? " match your search" : ""}.`;
-      if (focusSelected && selectedElement) selectedElement.focus();
+      document.getElementById("table-caption").textContent = `${tableEdges.length} of ${routes.length} configured connections${query ? " match your search" : ""}.`;
+      if (focusSelected && selectedElement && !graphWrap.hidden) selectedElement.focus();
     }
 
     fileInput.addEventListener("change", async () => {
@@ -452,7 +778,8 @@
         const parsed = parseSnapshot(data);
         nodes = parsed.nodes; routes = parsed.routes;
         filter.value = "";
-        selectedNode = null; zoom = 1; rotation = 0;
+        selectedNode = null; zoom = 1; rotation = 0; traceDepth = 1; flowPlaying = false; flowFilter.value = "";
+        matrixSourcePage = 0; matrixTargetPage = 0; matrixAutoTarget = true;
         document.getElementById("summary").textContent = `${routes.length} connections · ${new Set(routes.flatMap(r => [r.from, r.to])).size} connected points`;
         document.getElementById("warning").textContent = parsed.skipped ? `${parsed.skipped} routing entries could not be understood and were skipped. The diagram may be incomplete.` : (!routes.length ? "No supported connections were found in this snapshot." : "");
         render();
@@ -467,12 +794,57 @@
         status.textContent = error instanceof Error ? error.message : "The file could not be read. Try another snapshot.";
       }
     });
-    filter.addEventListener("input", () => { selectedNode = null; render(); });
+    filter.addEventListener("input", () => { selectedNode = null; traceDepth = 1; matrixSourcePage = 0; matrixTargetPage = 0; matrixAutoTarget = true; render(); });
+    const fullscreenViewMode = document.getElementById("fullscreen-view-mode");
+    fullscreenViewMode.replaceChildren(...Array.from(viewMode.options, option => option.cloneNode(true)));
+    fullscreenViewMode.addEventListener("change", () => {
+      viewMode.value = fullscreenViewMode.value;
+      viewMode.dispatchEvent(new Event("change"));
+    });
+    viewMode.addEventListener("change", () => {
+      selectedNode = null; traceDepth = 1; flowPlaying = false; zoom = 1; rotation = 0;
+      matrixSourcePage = 0; matrixTargetPage = 0; matrixAutoTarget = true;
+      document.getElementById("matrix-detail").textContent = "Select a connected cell for details.";
+      if (!results.hidden) render();
+    });
+    tracePoint.addEventListener("change", () => { selectedNode = tracePoint.value; traceDepth = 1; render(); });
+    traceStep.addEventListener("input", () => { traceDepth = Number(traceStep.value); render(); });
+    flowPlay.addEventListener("click", () => { if (!motionPreference.matches) { flowPlaying = !flowPlaying; render(); } });
+    flowSpeed.addEventListener("change", () => render());
+    flowDirection.addEventListener("change", () => render());
+    flowFilter.addEventListener("change", () => { selectedNode = null; render(); });
+    motionPreference.addEventListener("change", () => { if (motionPreference.matches) flowPlaying = false; if (!results.hidden) render(); });
+    for (const [id, sourceDelta, targetDelta] of [["matrix-prev-sources", -1, 0], ["matrix-next-sources", 1, 0], ["matrix-prev-targets", 0, -1], ["matrix-next-targets", 0, 1]]) {
+      document.getElementById(id).addEventListener("click", () => {
+        matrixSourcePage += sourceDelta; matrixTargetPage += targetDelta;
+        if (sourceDelta) matrixAutoTarget = true;
+        document.getElementById("matrix-detail").textContent = "Select a connected cell for details.";
+        render();
+      });
+    }
     document.getElementById("zoom-in").addEventListener("click", () => { zoom = Math.min(Math.max(8, 1 / fitScale), zoom + .25); render(); });
     document.getElementById("zoom-out").addEventListener("click", () => { zoom = Math.max(.5, zoom - .25); render(); });
     document.getElementById("actual-size").addEventListener("click", () => { zoom = 1 / fitScale; render(); });
     document.getElementById("rotate-map").addEventListener("click", () => { rotation = (rotation + 90) % 360; render(); });
-    document.getElementById("reset-map").addEventListener("click", () => { selectedNode = null; zoom = 1; rotation = 0; filter.value = ""; render(); });
+    document.getElementById("reset-map").addEventListener("click", () => {
+      selectedNode = null; zoom = 1; rotation = 0; traceDepth = 1; flowPlaying = false;
+      matrixSourcePage = 0; matrixTargetPage = 0; matrixAutoTarget = true; filter.value = ""; flowFilter.value = "";
+      document.getElementById("matrix-detail").textContent = "Select a connected cell for details.";
+      render();
+    });
+    let panStart = null;
+    graphWrap.addEventListener("pointerdown", event => {
+      if (viewMode.value !== "metro" || event.pointerType !== "mouse" || event.button !== 0 || event.target.closest(".graph-node")) return;
+      panStart = { x: event.clientX, y: event.clientY, left: graphWrap.scrollLeft, top: graphWrap.scrollTop };
+      graphWrap.setPointerCapture(event.pointerId);
+    });
+    graphWrap.addEventListener("pointermove", event => {
+      if (!panStart) return;
+      graphWrap.scrollLeft = panStart.left - (event.clientX - panStart.x);
+      graphWrap.scrollTop = panStart.top - (event.clientY - panStart.y);
+    });
+    graphWrap.addEventListener("pointerup", () => { panStart = null; });
+    graphWrap.addEventListener("pointercancel", () => { panStart = null; });
     const mapPanel = document.getElementById("map-panel");
     const fullscreenButton = document.getElementById("fullscreen-map");
     const fullscreenMessage = document.getElementById("fullscreen-message");
