@@ -17,5 +17,8 @@ Choose a view beside the file picker:
 - **Routing matrix:** browse source and destination pages and select a numbered cell for connection details.
 - **Orbit view:** direct connections surround the selected point. Select another point to recenter.
 - **Flow animation:** play pulses over the connections, with speed, direction and connection-type controls. It starts paused, and animation is disabled when the browser requests reduced motion. Pulses illustrate configured routing, not live audio.
+- **Force-directed graph:** drag points, pan, zoom and fit the graph. Select a point or use the keyboard-accessible point selector to highlight its immediate connections. Filter by point type, and choose whether to show all labels. Solid lines and dashed alternate-input lines are configured connections, not live audio. If the preferred fCoSE layout cannot run, the viewer reports that it is using the built-in CoSE layout instead.
 
-Search applies to every view. The route table provides a text alternative, including the currently revealed trace steps or selected direct connections. Zoom and rotation apply to diagram views, and full screen is available in all views.
+Search applies to every view. The route table provides a text alternative. In the force-directed view it lists all matching connections; the point selector shows the selected point's direct connections. Zoom applies to diagram views; rotation applies to the original SVG maps. Full screen is available in all views.
+
+The force-directed view includes local copies of Cytoscape.js 3.35.1, cytoscape-fcose 2.2.0, cose-base 2.2.0, and layout-base 2.0.1. Their MIT license notices are embedded in `index.html`; no library or snapshot data is loaded from the network.
