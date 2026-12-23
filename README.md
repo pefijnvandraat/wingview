@@ -6,4 +6,4 @@ The diagram and searchable table show input patches (including alternate inputs)
 
 The viewer expects a full JSON snapshot with audio engine input, output and channel routing. Partial snapshots and other formats may not be supported.
 
-Select a point in the network to focus its connected paths. Use the arrow keys to move between points and Enter or Space to select one. The controls zoom, rotate, enter or exit full screen, and reset the view. Searching filters the diagram and route table; both also reflect the selected paths.
+The map automatically fits the available width. Use zoom or Actual size to inspect details, and scroll to see the rest of the map. Select a point in the network to focus its connected paths. Use the arrow keys to move between points and Enter or Space to select one. The controls zoom, rotate, enter or exit full screen, and reset the view to the fitted size. Searching filters the diagram and route table; both also reflect the selected paths.
