@@ -317,7 +317,7 @@
         <p id="advice-summary" role="status"></p>
         <ul id="advice-list" class="advice-list"></ul>
         <p id="advice-coverage"></p>
-        <p>Checks cover main input patches, source mute, pre-fader main sends and low-cut filters at 250 Hz or higher. That threshold is a prompt, not a recommended limit. Alternate inputs, automatic switching, signal levels, speakers, effects, EQ, dynamics, mute groups and many other settings are not assessed. A clear review does not mean the setup is safe or correct.</p>
+        <p>Checks cover main input patches, source mute, pre-fader main sends and low-cut filters at 250 Hz or higher. That threshold is a prompt, not a recommended limit. Source mute is not checked for internal bus, main or matrix sources. Alternate inputs, automatic switching, signal levels, speakers, effects, EQ, dynamics, mute groups and many other settings are not assessed. A clear review does not mean the setup is safe or correct.</p>
       </details>
       <div class="panel details-panel">
         <div class="section-kicker">Connection list</div>
@@ -10560,6 +10560,8 @@ module.exports = __WEBPACK_EXTERNAL_MODULE__140__;
       const sources = new Map();
       let missing = 0;
       const missingDetails = [];
+      let unsupported = 0;
+      const unsupportedDetails = [];
       function recordMissing(detail) {
         missing++;
         if (missingDetails.length < 10) missingDetails.push(detail);
@@ -10576,15 +10578,20 @@ module.exports = __WEBPACK_EXTERNAL_MODULE__140__;
             const key = `${patch.grp}.${patch.in}`;
             if (!sources.has(key)) sources.set(key, []);
             sources.get(key).push(label);
-            const group = Object.hasOwn(ae.io.in, patch.grp) ? ae.io.in[patch.grp] : null;
-            const source = object(group) && Object.hasOwn(group, patch.in) ? group[patch.in] : null;
-            if (!object(source) || typeof source.mute !== "boolean") recordMissing(`${label}: source mute for ${key}`);
-            else if (source.mute) items.push({
-              type: "muted-source", title: "Main input source is muted",
-              evidence: `${label}: main input ${key} has source mute on.`,
-              impact: "This can silence that source for channels using it; the alternate source or automatic switching may be in use.",
-              check: "Confirm the intended input and source mute on the console before changing anything."
-            });
+            if (["BUS", "MAIN", "MTX"].includes(patch.grp)) {
+              unsupported++;
+              if (unsupportedDetails.length < 10) unsupportedDetails.push(`${label} uses internal source ${key}`);
+            } else {
+              const group = Object.hasOwn(ae.io.in, patch.grp) ? ae.io.in[patch.grp] : null;
+              const source = object(group) && Object.hasOwn(group, patch.in) ? group[patch.in] : null;
+              if (!object(source) || typeof source.mute !== "boolean") recordMissing(`${label}: source mute for ${key}`);
+              else if (source.mute) items.push({
+                type: "muted-source", title: "Main input source is muted",
+                evidence: `${label}: main input ${key} has source mute on.`,
+                impact: "This can silence that source for channels using it; the alternate source or automatic switching may be in use.",
+                check: "Confirm the intended input and source mute on the console before changing anything."
+              });
+            }
           }
           if (!object(strip.main)) recordMissing(`${label}: main sends`);
           else for (const [target, send] of entries(strip.main)) {
@@ -10618,7 +10625,7 @@ module.exports = __WEBPACK_EXTERNAL_MODULE__140__;
           check: "Confirm each channel has a distinct purpose and check combined routing and sound."
         });
       }
-      return { items, missing, missingDetails };
+      return { items, missing, missingDetails, unsupported, unsupportedDetails };
     }
 
     function renderAdvice(analysis) {
@@ -10648,8 +10655,13 @@ module.exports = __WEBPACK_EXTERNAL_MODULE__140__;
         const extra = analysis.missing > analysis.missingDetails.length ? "; other missing entries are not listed" : "";
         coverage.push(`${analysis.missing} ${label} missing or unreadable, so some checks could not be completed: ${analysis.missingDetails.join("; ")}${extra}.`);
       }
+      if (analysis.unsupported) {
+        const label = analysis.unsupported === 1 ? "source mute check is" : "source mute checks are";
+        const extra = analysis.unsupported > analysis.unsupportedDetails.length ? "; other sources are not listed" : "";
+        coverage.push(`${analysis.unsupported} ${label} not supported: ${analysis.unsupportedDetails.join("; ")}${extra}. The viewer cannot yet match these source numbers to mixer controls; check them on the console. This does not mean the snapshot is missing data.`);
+      }
       if (analysis.items.length > limit) coverage.push(`Showing the first ${limit} of ${analysis.items.length} items.`);
-      document.getElementById("advice-coverage").textContent = coverage.join(" ");
+      document.getElementById("advice-coverage").replaceChildren(coverage.join(" "));
     }
 
     function svgElement(tag, attributes) {

@@ -65,3 +65,33 @@ test("unmuted separate sources and post-fader sends produce no routing findings"
   assert.equal(result.items.length, 0);
   assert.equal(result.missing, 0);
 });
+
+test("internal bus, main and matrix sources are unsupported rather than missing", () => {
+  const data = snapshot({
+    1: channel(patch("MAIN", 3), { lc: false }),
+    2: channel(patch("BUS", 1), { lc: false }),
+    3: channel(patch("MTX", 2), { lc: false })
+  }, { MAIN: { 3: { mute: true } } });
+  data.ae_data.main = { 3: { mute: true } };
+  const result = analyze(data);
+  assert.equal(result.missing, 0);
+  assert.equal(result.unsupported, 3);
+  assert.ok(result.unsupportedDetails.some(x => x.includes("CH.1") && x.includes("MAIN.3")));
+  assert.ok(result.unsupportedDetails.some(x => x.includes("BUS.1")));
+  assert.ok(result.unsupportedDetails.some(x => x.includes("MTX.2")));
+  assert.ok(!result.items.some(x => x.type === "muted-source"));
+});
+
+test("a missing or invalid physical source mute remains a missing check", () => {
+  const data = snapshot({
+    1: channel(patch("LCL", 1), { lc: false }),
+    2: channel(patch("LCL", 2), { lc: false }),
+    3: channel(patch("LCL", 3), { lc: false })
+  }, { LCL: { 2: { mute: "false" }, 3: { mute: true } } });
+  const result = analyze(data);
+  assert.equal(result.missing, 2);
+  assert.equal(result.unsupported, 0);
+  assert.ok(result.missingDetails.some(x => x.includes("LCL.1")));
+  assert.ok(result.missingDetails.some(x => x.includes("LCL.2")));
+  assert.equal(result.items.filter(x => x.type === "muted-source").length, 1);
+});
