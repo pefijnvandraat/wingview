@@ -5,84 +5,209 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>WING Snapshot Viewer</title>
   <style>
-    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #101724; color: #eef4fa; line-height: 1.5; }
+    :root { color-scheme: light; font-family: "Segoe UI", system-ui, sans-serif; background: #f3f5f2; color: #172826; line-height: 1.5; }
     * { box-sizing: border-box; }
     body { margin: 0; }
-    header, main { max-width: 100rem; margin: auto; padding: 1.5rem clamp(1rem, 3vw, 3rem); }
-    header { border-bottom: 1px solid #354256; }
-    .eyebrow { color: #8ddbd0; font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-    h1 { margin: .25rem 0; font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.15; }
-    h2 { font-size: 1.25rem; margin: 0 0 .5rem; }
+    header { border-bottom: 1px solid #dfe6e1; background: #fbfcfa; }
+    .topbar, main { width: min(100% - 3rem, 90rem); margin-inline: auto; }
+    .topbar { min-height: 5rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .brand { display: flex; align-items: center; gap: .8rem; font-size: .94rem; font-weight: 750; letter-spacing: -.02em; }
+    .brand-mark { width: 2.45rem; height: 2.45rem; display: grid; place-items: center; border-radius: .8rem; background: #183d37; color: #d3f481; }
+    .brand-mark svg { width: 1.4rem; height: 1.4rem; }
+    .brand-sub { color: #758781; font-size: .72rem; font-weight: 600; letter-spacing: .02em; }
+    .privacy { display: inline-flex; align-items: center; gap: .5rem; color: #3c6156; font-size: .77rem; font-weight: 700; white-space: nowrap; }
+    .privacy::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: #4b9669; }
+    main { padding-block: 3rem 4rem; }
+    .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(19rem, .8fr); gap: 3rem; align-items: center; margin-bottom: 2.5rem; }
+    .eyebrow { color: #4a766a; font-size: .73rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; display: inline-block; width: 1.5rem; border-top: 2px solid #86b682; margin-right: .55rem; vertical-align: middle; }
+    h1 { margin: .8rem 0 1rem; font-size: clamp(2.4rem, 1.35rem + 3vw, 4.6rem); line-height: 1.04; letter-spacing: -.055em; font-weight: 750; }
+    h1 span { color: #578b75; }
+    h2 { font-size: 1.2rem; margin: 0; letter-spacing: -.025em; }
     p { margin: .5rem 0; }
-    .muted { color: #c1ccda; }
-    .panel { background: #182333; border: 1px solid #35465b; border-radius: .75rem; padding: 1.2rem; margin-bottom: 1rem; }
-    .upload { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem 2rem; }
-    .field { display: grid; gap: .35rem; }
-    label { font-weight: 650; }
+    .intro-copy { color: #58706a; font-size: 1.05rem; max-width: 34rem; }
+    .muted { color: #627872; }
+    .panel { background: #fff; border: 1px solid #dfe8e1; border-radius: 1rem; box-shadow: 0 12px 35px #29463c0a; }
+    .upload-card { padding: clamp(1.25rem, 2.5vw, 2rem); }
+    .card-heading { display: flex; align-items: center; gap: .9rem; }
+    .icon-box { width: 2.8rem; height: 2.8rem; flex: none; display: grid; place-items: center; background: #edf5e6; border-radius: .8rem; color: #477a55; }
+    .icon-box svg { width: 1.35rem; height: 1.35rem; }
+    .card-heading p { margin: .15rem 0 0; font-size: .86rem; }
+    .field { display: grid; gap: .5rem; min-width: 0; }
+    .upload-card .field { margin-top: 1.35rem; }
+    label { font-size: .84rem; font-weight: 700; }
     input { font: inherit; max-width: 100%; }
-    input[type=file] { min-height: 3rem; padding: .5rem; border: 1px solid #91a2b6; border-radius: .4rem; background: #101724; }
-    input[type=search] { min-height: 3rem; border: 1px solid #91a2b6; border-radius: .4rem; padding: .55rem .75rem; background: #101724; color: #fff; width: min(100%, 28rem); }
-    :focus-visible { outline: 3px solid #82e1d3; outline-offset: 3px; }
-    #status { min-height: 1.5em; margin: .75rem 0 0; }
-    .error { color: #ffb8a8; }
-    .summary { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; color: #c1ccda; }
-    .summary strong { color: #fff; }
-    .graph-wrap { overflow: auto; border: 1px solid #35465b; border-radius: .5rem; background: #101724; max-height: 68vh; }
+    input[type=file] { width: 100%; min-height: 3.4rem; padding: .38rem; border: 1px solid #b6c8be; border-radius: .65rem; background: #fbfcfa; color: #456059; font-size: .85rem; }
+    input[type=file]::file-selector-button { border: 0; border-radius: .45rem; padding: .65rem .85rem; margin-right: .8rem; background: #204c40; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+    input[type=search] { min-height: 3rem; border: 1px solid #aebfb7; border-radius: .6rem; padding: .65rem .85rem; background: #fff; color: #172826; width: min(100%, 23rem); }
+    :focus-visible { outline: 3px solid #397f5b; outline-offset: 3px; }
+    #status:not(:empty) { margin: .8rem 0 0; font-size: .85rem; color: #3a6957; }
+    #status.error { color: #a63329; }
+    .section-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+    .section-kicker { color: #5b8674; font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .section-title { margin-top: .25rem; font-size: 1.55rem; }
+    .workspace { padding: clamp(1rem, 2vw, 1.5rem); margin-bottom: 1.15rem; }
+    .workspace:fullscreen { width: 100%; height: 100%; overflow: auto; margin: 0; border-radius: 0; background: #fff; }
+    .workspace:fullscreen .graph-wrap { max-height: 60dvh; }
+    .summary { color: #5b716a; font-size: .88rem; margin-top: .35rem; overflow-wrap: anywhere; }
+    .graph-wrap { overflow: auto; border: 1px solid #dbe5df; border-radius: .75rem; background-color: #f8faf8; background-image: radial-gradient(#dbe7e0 1px, transparent 1px); background-size: 20px 20px; max-height: 68dvh; }
     svg { display: block; min-width: 100%; }
-    .edge { fill: none; stroke: #77aeb4; stroke-opacity: .55; stroke-width: 1.5; }
-    .edge.alternate { stroke: #d3a66c; stroke-dasharray: 5 4; }
-    .node { fill: #22354a; stroke: #64839a; }
-    .node.source { fill: #173c3d; stroke: #69b4a9; }
-    .node.output { fill: #403328; stroke: #bd9a70; }
-    .node-label { fill: #f3f7fa; font: 12px system-ui, sans-serif; }
-    .column-label { fill: #a9bacb; font: 700 12px system-ui, sans-serif; letter-spacing: .08em; }
+    .edge { fill: none; stroke: #438577; stroke-opacity: .65; stroke-width: 1.5; }
+    .edge.alternate { stroke: #b27836; stroke-dasharray: 5 4; }
+    .node { stroke-width: 1.5; }
+    .node.source { fill: #dcefe1; stroke: #48866b; }
+    .node.channel { fill: #e4efff; stroke: #527cb2; }
+    .node.bus { fill: #f0e5fb; stroke: #8766ad; }
+    .node.main { fill: #ffeadf; stroke: #b36c4f; }
+    .node.matrix { fill: #ddf2f1; stroke: #438d8a; }
+    .node.patch { fill: #e9ebf0; stroke: #737e90; }
+    .node.output { fill: #fff0d4; stroke: #a67b36; }
+    .node-label { fill: #23463b; font: 12px system-ui, sans-serif; }
+    .column-label { fill: #54746a; font: 700 12px system-ui, sans-serif; letter-spacing: .08em; }
+    .graph-node { cursor: pointer; }
+    .graph-node:hover .node, .graph-node:focus-visible .node, .graph-node[aria-pressed="true"] .node { stroke: #176345; stroke-width: 3; }
+    #graph { min-width: 0; }
+    .toolbar { display: flex; align-items: end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-block: 1.5rem 1rem; }
+    .toolbar .field { flex: 1 1 17rem; }
+    .map-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; margin-bottom: .85rem; }
+    .map-controls button { min-height: 2.75rem; border: 1px solid #b6c8be; border-radius: .55rem; background: #fff; padding: .5rem .8rem; color: #234a3c; font: inherit; font-size: .83rem; font-weight: 700; cursor: pointer; }
+    .map-controls button:hover { background: #eaf3e9; }
+    .map-controls button:active { background: #dcebdd; }
+    .zoom-level { min-width: 3.4rem; text-align: center; color: #526e64; font-size: .82rem; font-variant-numeric: tabular-nums; }
+    .map-status { margin: 0 0 .7rem; color: #466c5c; font-size: .85rem; overflow-wrap: anywhere; }
+    .legend { display: flex; gap: 1.2rem; flex-wrap: wrap; font-size: .8rem; color: #5a7169; margin: 0 0 .7rem; }
+    .legend span::before { content: ""; display: inline-block; width: 1.4rem; border-top: 2px solid #438577; margin-right: .4rem; vertical-align: middle; }
+    .legend .alt::before { border-color: #b27836; border-top-style: dashed; }
+    .type-legend { display: flex; flex-wrap: wrap; gap: .45rem .9rem; margin: 0 0 .85rem; padding: 0; list-style: none; color: #536b62; font-size: .75rem; }
+    .type-legend li { display: inline-flex; align-items: center; gap: .35rem; }
+    .type-legend li::before { content: ""; width: .75rem; height: .75rem; border: 1px solid; border-radius: .2rem; }
+    .type-legend .source::before { background: #dcefe1; border-color: #48866b; }
+    .type-legend .channel::before { background: #e4efff; border-color: #527cb2; }
+    .type-legend .bus::before { background: #f0e5fb; border-color: #8766ad; }
+    .type-legend .main::before { background: #ffeadf; border-color: #b36c4f; }
+    .type-legend .matrix::before { background: #ddf2f1; border-color: #438d8a; }
+    .type-legend .patch::before { background: #e9ebf0; border-color: #737e90; }
+    .type-legend .output::before { background: #fff0d4; border-color: #a67b36; }
+    @media (forced-colors: active) {
+      .node { fill: Canvas; stroke: CanvasText; }
+      .node-label, .column-label { fill: CanvasText; }
+      .edge { stroke: CanvasText; }
+      .graph-node:focus-visible .node, .graph-node[aria-pressed="true"] .node { stroke: Highlight; }
+    }
+    .hint { margin: .75rem 0 0; font-size: .8rem; color: #657b73; }
+    .details-panel { padding: clamp(1rem, 2vw, 1.5rem); }
+    .table-wrap { overflow: auto; max-width: 100%; max-height: 32rem; margin-top: .7rem; }
     table { border-collapse: collapse; width: 100%; text-align: left; }
-    th, td { padding: .65rem; border-bottom: 1px solid #35465b; vertical-align: top; overflow-wrap: anywhere; }
-    th { color: #b7c8d8; }
-    .table-wrap { overflow-x: auto; }
-    caption { text-align: left; padding: .5rem 0; color: #c1ccda; }
-    .legend { display: flex; gap: 1.2rem; flex-wrap: wrap; font-size: .9rem; color: #c1ccda; }
-    .legend span::before { content: ""; display: inline-block; width: 1.5rem; border-top: 2px solid #77aeb4; margin-right: .4rem; vertical-align: middle; }
-    .legend .alt::before { border-color: #d3a66c; border-top-style: dashed; }
+    th, td { padding: .8rem .75rem; border-bottom: 1px solid #e4ebe6; vertical-align: top; overflow-wrap: anywhere; font-size: .87rem; }
+    th { position: sticky; top: 0; background: #f2f6f2; color: #527067; font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; }
+    caption { text-align: left; padding: .5rem 0; color: #627872; font-size: .85rem; }
+    details { margin-top: 1rem; color: #627872; font-size: .85rem; }
+    summary { color: #3c695b; font-weight: 700; cursor: pointer; }
+    details p { max-width: 70rem; }
+    .empty { min-height: 18rem; padding: 2rem; display: grid; place-items: center; text-align: center; background-color: #fff; background-image: radial-gradient(#e4ede6 1px, transparent 1px); background-size: 22px 22px; }
+    .empty-icon { margin: 0 auto 1rem; width: 4rem; height: 4rem; display: grid; place-items: center; border-radius: 1.25rem; background: #e9f4e9; color: #4c8568; }
+    .empty-icon svg { width: 2rem; height: 2rem; }
+    .empty p { max-width: 24rem; margin: .5rem auto 0; font-size: .9rem; }
     [hidden] { display: none !important; }
+    body:has(#results:not([hidden])) main { padding-top: 1.5rem; }
+    body:has(#results:not([hidden])) .intro { margin-bottom: 1.5rem; }
+    body:has(#results:not([hidden])) h1 { font-size: clamp(1.9rem, 1.4rem + 1.4vw, 2.8rem); }
+    body:has(#results:not([hidden])) .upload-card { padding: 1.15rem 1.35rem; }
+    body:has(#results:not([hidden])) .upload-card .field { margin-top: .75rem; }
+    @media (max-width: 48rem) {
+      .topbar, main { width: min(100% - 2rem, 90rem); }
+      .topbar { min-height: 4.5rem; }
+      .privacy { font-size: .7rem; }
+      main { padding-top: 2rem; }
+      .intro { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin-bottom: 1.5rem; }
+      .intro-copy { font-size: .95rem; }
+      .empty { min-height: 14rem; padding: 1.5rem; }
+      .toolbar { align-items: stretch; }
+      input[type=search] { width: 100%; }
+      th, td { min-width: 8rem; }
+    }
   </style>
 </head>
 <body>
   <header>
-    <div class="eyebrow">Offline routing explorer</div>
-    <h1>WING Snapshot Viewer</h1>
-    <p class="muted">See how sources, channels, mixes and outputs are connected.</p>
+    <div class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg></span>
+        <div>WING VIEW<div class="brand-sub">Snapshot explorer</div></div>
+      </div>
+      <span class="privacy">Private &amp; offline</span>
+    </div>
   </header>
   <main>
-    <section class="panel" aria-labelledby="open-heading">
-      <h2 id="open-heading">Open a snapshot</h2>
-      <div class="upload">
+    <div class="intro">
+      <div>
+        <div class="eyebrow">Your mix, made visible</div>
+        <h1>See the signal.<br><span>Follow the sound.</span></h1>
+        <p class="intro-copy">Understand the connections in your WING snapshot at a glance.</p>
+      </div>
+      <section class="panel upload-card" aria-labelledby="open-heading">
+        <div class="card-heading">
+          <span class="icon-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-4 4 4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
+          <div><h2 id="open-heading">Open a snapshot</h2><p class="muted">Start with a file from WING or WING-Edit.</p></div>
+        </div>
         <div class="field">
           <label for="snapshot">WING snapshot file</label>
-          <span id="file-help" class="muted">Choose a WING or WING-Edit snapshot. Your file stays on this device.</span>
           <input id="snapshot" type="file" accept=".snap,.json,.10,.11,.9" aria-describedby="file-help status">
+          <span id="file-help" class="muted">Your file stays on this device.</span>
         </div>
+        <p id="status" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+    <section id="empty-state" class="panel empty" aria-labelledby="empty-heading">
+      <div>
+        <span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="6" cy="8" r="2.5"/><circle cx="6" cy="24" r="2.5"/><circle cx="26" cy="16" r="2.5"/><path d="M8.5 8h4c4 0 4 8 8 8h3M8.5 24h4c4 0 4-8 8-8"/></svg></span>
+        <h2 id="empty-heading">Your signal map starts here</h2>
+        <p class="muted">Choose a snapshot above to explore its connections and route details.</p>
       </div>
-      <p id="status" role="status" aria-live="polite"></p>
     </section>
     <section id="results" hidden aria-labelledby="routes-heading">
-      <div class="panel">
-        <h2 id="routes-heading">Routing network</h2>
-        <div id="summary" class="summary"></div>
-        <p class="muted">Shows configured input patches, enabled sends and output patches. Dashed lines are alternate inputs; both input choices are shown. Routing does not guarantee audible signal: mutes, faders, automatic source switching and processing are not evaluated. Bus, main and matrix output patches are shown separately using their stored source numbers; these numbers are not mapped to mix strips. Effects, monitor and matrix direct-input routing are not included.</p>
+      <div id="map-panel" class="panel workspace">
+        <div class="section-top">
+          <div>
+            <div class="section-kicker">Signal overview</div>
+            <h2 id="routes-heading" class="section-title">Routing network</h2>
+            <div id="summary" class="summary"></div>
+          </div>
+        </div>
         <p id="warning" class="muted"></p>
-        <div class="field">
-          <label for="filter">Find a route</label>
-          <input id="filter" type="search" placeholder="Channel, source or output name">
+        <div class="toolbar">
+          <div class="field">
+            <label for="filter">Find a route</label>
+            <input id="filter" type="search" placeholder="Search channels, sources or outputs">
+          </div>
+          <p class="legend"><span>Configured route</span><span class="alt">Alternate input</span></p>
         </div>
-        <p class="legend"><span>Configured route</span><span class="alt">Alternate input</span></p>
-        <div class="graph-wrap">
-          <svg id="graph" role="img" aria-label="Snapshot routing network. The routing table following the diagram contains the same information."></svg>
+        <div class="map-controls" role="group" aria-label="Map controls">
+          <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+          <span id="zoom-level" class="zoom-level" aria-live="polite">100%</span>
+          <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" id="rotate-map">Rotate 90°</button>
+          <button type="button" id="reset-map">Reset view</button>
+          <button type="button" id="fullscreen-map" aria-pressed="false">Full screen</button>
         </div>
+        <ul class="type-legend" aria-label="Routing element types" role="list">
+          <li class="source">Input</li><li class="channel">Channel / aux</li><li class="bus">Bus</li><li class="main">Main</li><li class="matrix">Matrix</li><li class="patch">Output source</li><li class="output">Output</li>
+        </ul>
+        <p id="map-status" class="map-status" role="status">Showing all connections.</p>
+        <p id="fullscreen-message" class="map-status" role="status"></p>
+        <div class="graph-wrap" role="region" aria-label="Scrollable routing diagram" tabindex="0">
+          <svg id="graph" role="group" aria-label="Snapshot routing network. Select a point to focus its connected paths."></svg>
+        </div>
+        <p class="hint">Select a point to focus its connected paths. Use arrow keys to move between points and Enter or Space to select. Scroll to explore; use Reset view to return. Configured routes may not carry audio. The same routes are listed below.</p>
+        <details>
+          <summary>What does this map show?</summary>
+          <p>Shows configured input patches, enabled sends and output patches. Dashed lines are alternate inputs; both input choices are shown. Routing does not guarantee audible signal: mutes, faders, automatic source switching and processing are not evaluated. Bus, main and matrix output patches are shown separately using their stored source numbers; these numbers are not mapped to mix strips. Effects, monitor and matrix direct-input routing are not included.</p>
+        </details>
       </div>
-      <div class="panel">
-        <h2>Route details</h2>
-        <div class="table-wrap">
+      <div class="panel details-panel">
+        <div class="section-kicker">Connection list</div>
+        <h2 class="section-title">Route details</h2>
+        <div class="table-wrap" role="region" aria-labelledby="table-caption" tabindex="0">
           <table>
             <caption id="table-caption">Configured connections</caption>
             <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Connection</th></tr></thead>
@@ -102,6 +227,9 @@
     let routes = [];
     let nodes = new Map();
     let loadId = 0;
+    let selectedNode = null;
+    let zoom = 1;
+    let rotation = 0;
     const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
     const entries = value => object(value) ? Object.entries(value) : [];
     const numberKey = key => /^[1-9]\d*$/.test(key);
@@ -191,47 +319,108 @@
       for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
       return element;
     }
-    function render() {
+    function connectedRoutes(id) {
+      const selected = new Set();
+      for (const direction of ["from", "to"]) {
+        const visited = new Set([id]);
+        const pending = [id];
+        while (pending.length) {
+          const current = pending.pop();
+          for (const edge of routes) {
+            if (edge[direction] !== current) continue;
+            selected.add(edge);
+            const next = edge[direction === "from" ? "to" : "from"];
+            if (!visited.has(next)) { visited.add(next); pending.push(next); }
+          }
+        }
+      }
+      return selected;
+    }
+    function render(focusSelected = false) {
       const query = filter.value.trim().toLocaleLowerCase();
-      const visible = routes.filter(r => `${nodes.get(r.from).label} ${nodes.get(r.to).label} ${r.kind}`.toLocaleLowerCase().includes(query));
+      const connected = selectedNode ? connectedRoutes(selectedNode) : null;
+      const visible = routes.filter(r => (!connected || connected.has(r)) && `${nodes.get(r.from).label} ${nodes.get(r.to).label} ${r.kind}`.toLocaleLowerCase().includes(query));
       const ids = new Set(visible.flatMap(r => [r.from, r.to]));
       const columns = Array.from({ length: 6 }, () => []);
       for (const id of ids) columns[nodes.get(id).column].push(nodes.get(id));
       columns.forEach(col => col.sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })));
       const graph = document.getElementById("graph");
       graph.replaceChildren();
-      graph.setAttribute("aria-label", `Routing diagram showing ${visible.length} connections. The same connections are listed in the table below.`);
+      graph.setAttribute("aria-label", `Routing diagram showing ${visible.length} connections. Select a point to focus its connected paths. The same connections are listed in the table below.`);
       const width = 1450, rowHeight = 38, top = 45;
       const height = Math.max(100, top + Math.max(...columns.map(c => c.length), 0) * rowHeight + 20);
-      graph.setAttribute("viewBox", `0 0 ${width} ${height}`);
-      graph.style.width = `${width}px`;
-      graph.style.height = `${height}px`;
+      const rotated = rotation % 180 !== 0;
+      const viewWidth = rotated ? height : width;
+      const viewHeight = rotated ? width : height;
+      graph.setAttribute("viewBox", `0 0 ${viewWidth} ${viewHeight}`);
+      graph.style.width = `${viewWidth * zoom}px`;
+      graph.style.height = `${viewHeight * zoom}px`;
+      const zoomText = `${Math.round(zoom * 100)}%`;
+      const zoomLevel = document.getElementById("zoom-level");
+      if (zoomLevel.textContent !== zoomText) zoomLevel.textContent = zoomText;
+      const mapStatus = document.getElementById("map-status");
+      const mapMessage = selectedNode
+        ? `Showing paths connected to ${nodes.get(selectedNode).label}.`
+        : query ? "Showing matching connections." : "Showing all connections.";
+      if (mapStatus.textContent !== mapMessage) mapStatus.textContent = mapMessage;
       const defs = svgElement("defs", {});
       const marker = svgElement("marker", { id: "arrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" });
-      marker.append(svgElement("path", { d: "M 0 0 L 10 5 L 0 10 z", fill: "#a9c5c6" }));
+      marker.append(svgElement("path", { d: "M 0 0 L 10 5 L 0 10 z", fill: "#438577" }));
       defs.append(marker); graph.append(defs);
+      const transforms = ["", `translate(${height} 0) rotate(90)`, `translate(${width} ${height}) rotate(180)`, `translate(0 ${width}) rotate(270)`];
+      const drawing = svgElement("g", { transform: transforms[rotation / 90] });
+      graph.append(drawing);
       const positions = new Map();
+      const orderedNodes = columns.flat();
+      const initialFocus = selectedNode && ids.has(selectedNode) ? selectedNode : orderedNodes[0]?.id;
+      const nodeElements = new Map();
       const labels = ["INPUTS", "CHANNELS", "BUSES", "MAINS", "MATRICES / OUTPUT SOURCES", "OUTPUTS"];
       columns.forEach((column, i) => {
         const x = 20 + i * 240;
         const heading = svgElement("text", { x, y: 22, class: "column-label" });
         heading.textContent = labels[i];
-        graph.append(heading);
+        drawing.append(heading);
         column.forEach((item, index) => positions.set(item.id, { x, y: top + index * rowHeight }));
       });
       for (const edge of visible) {
         const a = positions.get(edge.from), b = positions.get(edge.to);
         const x1 = a.x + 200, x2 = b.x, y1 = a.y + 13, y2 = b.y + 13;
         const bend = Math.max(25, Math.abs(x2 - x1) / 2);
-        graph.append(svgElement("path", { d: `M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}`, class: `edge${edge.kind === "Alternate input" ? " alternate" : ""}`, "marker-end": "url(#arrow)" }));
+        drawing.append(svgElement("path", { d: `M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}`, class: `edge${edge.kind === "Alternate input" ? " alternate" : ""}`, "marker-end": "url(#arrow)" }));
       }
+      let selectedElement = null;
       columns.forEach((column, i) => column.forEach(item => {
         const { x, y } = positions.get(item.id);
-        graph.append(svgElement("rect", { x, y, width: 200, height: 27, rx: 5, class: `node${i === 0 ? " source" : i === 5 ? " output" : ""}` }));
+        const group = svgElement("g", { class: "graph-node", role: "button", tabindex: item.id === initialFocus ? "0" : "-1", "aria-label": `Focus paths connected to ${item.label}`, "aria-pressed": String(item.id === selectedNode) });
+        const type = item.id.startsWith("SRC:") ? "source" : item.id.startsWith("OUT:") ? "output" : item.id.startsWith("PATCH:") ? "patch" : item.id.startsWith("BUS.") ? "bus" : item.id.startsWith("MAIN.") ? "main" : item.id.startsWith("MTX.") ? "matrix" : "channel";
+        group.append(svgElement("rect", { x, y, width: 200, height: 27, rx: 5, class: `node ${type}` }));
         const text = svgElement("text", { x: x + 7, y: y + 18, class: "node-label" });
         text.textContent = item.label.length > 26 ? `${item.label.slice(0, 25)}…` : item.label;
         const title = svgElement("title", {}); title.textContent = item.label; text.append(title);
-        graph.append(text);
+        group.append(text);
+        const select = () => {
+          selectedNode = item.id;
+          filter.value = "";
+          zoom = 1.25;
+          render(true);
+        };
+        group.addEventListener("click", select);
+        group.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(); }
+          const direction = ["ArrowRight", "ArrowDown"].includes(event.key) ? 1 : ["ArrowLeft", "ArrowUp"].includes(event.key) ? -1 : 0;
+          if (direction) {
+            event.preventDefault();
+            const index = orderedNodes.findIndex(node => node.id === item.id);
+            const next = orderedNodes[(index + direction + orderedNodes.length) % orderedNodes.length];
+            group.setAttribute("tabindex", "-1");
+            const target = nodeElements.get(next.id);
+            target.setAttribute("tabindex", "0");
+            target.focus();
+          }
+        });
+        drawing.append(group);
+        nodeElements.set(item.id, group);
+        if (item.id === selectedNode) selectedElement = group;
       }));
       const body = document.getElementById("route-rows");
       body.replaceChildren();
@@ -243,11 +432,13 @@
         body.append(row);
       }
       document.getElementById("table-caption").textContent = `${visible.length} of ${routes.length} configured connections${query ? " match your search" : ""}.`;
+      if (focusSelected && selectedElement) selectedElement.focus();
     }
 
     fileInput.addEventListener("change", async () => {
       const id = ++loadId;
       results.hidden = true;
+      document.getElementById("empty-state").hidden = false;
       status.className = "";
       fileInput.removeAttribute("aria-invalid");
       if (!fileInput.files.length) { status.textContent = ""; return; }
@@ -265,10 +456,12 @@
         const parsed = parseSnapshot(data);
         nodes = parsed.nodes; routes = parsed.routes;
         filter.value = "";
+        selectedNode = null; zoom = 1; rotation = 0;
         document.getElementById("summary").textContent = `${file.name} · ${routes.length} connections · ${new Set(routes.flatMap(r => [r.from, r.to])).size} connected points`;
         document.getElementById("warning").textContent = parsed.skipped ? `${parsed.skipped} routing entries could not be understood and were skipped. The diagram may be incomplete.` : (!routes.length ? "No supported connections were found in this snapshot." : "");
         render();
         results.hidden = false;
+        document.getElementById("empty-state").hidden = true;
         status.textContent = "Snapshot opened on this device.";
       } catch (error) {
         if (id !== loadId) return;
@@ -277,7 +470,33 @@
         status.textContent = error instanceof Error ? error.message : "The file could not be read. Try another snapshot.";
       }
     });
-    filter.addEventListener("input", render);
+    filter.addEventListener("input", () => { selectedNode = null; render(); });
+    document.getElementById("zoom-in").addEventListener("click", () => { zoom = Math.min(2, zoom + .25); render(); });
+    document.getElementById("zoom-out").addEventListener("click", () => { zoom = Math.max(.5, zoom - .25); render(); });
+    document.getElementById("rotate-map").addEventListener("click", () => { rotation = (rotation + 90) % 360; render(); });
+    document.getElementById("reset-map").addEventListener("click", () => { selectedNode = null; zoom = 1; rotation = 0; filter.value = ""; render(); });
+    const mapPanel = document.getElementById("map-panel");
+    const fullscreenButton = document.getElementById("fullscreen-map");
+    const fullscreenMessage = document.getElementById("fullscreen-message");
+    fullscreenButton.addEventListener("click", async () => {
+      fullscreenMessage.textContent = "";
+      try {
+        if (document.fullscreenElement === mapPanel) {
+          await document.exitFullscreen();
+        } else if (document.fullscreenEnabled && typeof mapPanel.requestFullscreen === "function") {
+          await mapPanel.requestFullscreen();
+        } else {
+          fullscreenMessage.textContent = "Full screen is not available in this browser.";
+        }
+      } catch (error) {
+        fullscreenMessage.textContent = "Full screen could not be changed. You can continue using the map here.";
+      }
+    });
+    document.addEventListener("fullscreenchange", () => {
+      const active = document.fullscreenElement === mapPanel;
+      fullscreenButton.textContent = active ? "Exit full screen" : "Full screen";
+      fullscreenButton.setAttribute("aria-pressed", String(active));
+    });
   </script>
 </body>
 </html>
