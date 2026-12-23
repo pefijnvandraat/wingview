@@ -154,6 +154,11 @@
     }
     .hint { margin: .75rem 0 0; font-size: .8rem; color: #657b73; }
     .details-panel { padding: clamp(1rem, 2vw, 1.5rem); }
+    .advice-panel { margin-bottom: 1.15rem; }
+    .advice-panel > summary { font-size: 1.1rem; }
+    .advice-list { padding-left: 1.4rem; }
+    .advice-list li { margin-block: 1rem; overflow-wrap: anywhere; }
+    .advice-list p { margin: .25rem 0; }
     .table-wrap { overflow: auto; max-width: 100%; max-height: 32rem; margin-top: .7rem; }
     table { border-collapse: collapse; width: 100%; text-align: left; }
     th, td { padding: .8rem .75rem; border-bottom: 1px solid #e4ebe6; vertical-align: top; overflow-wrap: anywhere; font-size: .87rem; }
@@ -306,6 +311,14 @@
           <p>Shows configured input patches, enabled sends and output patches. Dashed lines are alternate inputs; both input choices are shown. Routing does not guarantee audible signal: mutes, faders, automatic source switching and processing are not evaluated. Bus, main and matrix output patches are shown separately using their stored source numbers; these numbers are not mapped to mix strips. Effects, monitor and matrix direct-input routing are not included.</p>
         </details>
       </div>
+      <details id="advice-panel" class="panel details-panel advice-panel">
+        <summary>Snapshot review and listening checks</summary>
+        <p>These are prompts for an engineer. They do not monitor live audio or prove a fault. The file stays on this device and is never changed.</p>
+        <p id="advice-summary" role="status"></p>
+        <ul id="advice-list" class="advice-list"></ul>
+        <p id="advice-coverage"></p>
+        <p>Checks cover main input patches, source mute, pre-fader main sends and low-cut filters at 250 Hz or higher. That threshold is a prompt, not a recommended limit. Alternate inputs, automatic switching, signal levels, speakers, effects, EQ, dynamics, mute groups and many other settings are not assessed. A clear review does not mean the setup is safe or correct.</p>
+      </details>
       <div class="panel details-panel">
         <div class="section-kicker">Connection list</div>
         <h2 class="section-title">Route details</h2>
@@ -10541,6 +10554,104 @@ module.exports = __WEBPACK_EXTERNAL_MODULE__140__;
       return { nodes: foundNodes, routes: foundRoutes, skipped };
     }
 
+    function analyzeSnapshot(data) {
+      const ae = data.ae_data;
+      const items = [];
+      const sources = new Map();
+      let missing = 0;
+      const missingDetails = [];
+      function recordMissing(detail) {
+        missing++;
+        if (missingDetails.length < 10) missingDetails.push(detail);
+      }
+      for (const [section, prefix] of [["ch", "CH"], ["aux", "AUX"]]) {
+        if (ae[section] === undefined) { if (section === "aux") recordMissing("AUX section"); continue; }
+        for (const [n, strip] of entries(ae[section])) {
+          if (!numberKey(n) || !object(strip)) { recordMissing(`Unreadable ${prefix} entry`); continue; }
+          const label = labelName(`${prefix}.${n}`, strip.name);
+          const patch = strip.in?.conn;
+          if (!object(patch) || typeof patch.grp !== "string" || !patch.grp.trim() || !Number.isInteger(patch.in) || patch.in < 1) {
+            recordMissing(`${label}: main input patch`);
+          } else if (patch.grp.toUpperCase() !== "OFF") {
+            const key = `${patch.grp}.${patch.in}`;
+            if (!sources.has(key)) sources.set(key, []);
+            sources.get(key).push(label);
+            const group = Object.hasOwn(ae.io.in, patch.grp) ? ae.io.in[patch.grp] : null;
+            const source = object(group) && Object.hasOwn(group, patch.in) ? group[patch.in] : null;
+            if (!object(source) || typeof source.mute !== "boolean") recordMissing(`${label}: source mute for ${key}`);
+            else if (source.mute) items.push({
+              type: "muted-source", title: "Main input source is muted",
+              evidence: `${label}: main input ${key} has source mute on.`,
+              impact: "This can silence that source for channels using it; the alternate source or automatic switching may be in use.",
+              check: "Confirm the intended input and source mute on the console before changing anything."
+            });
+          }
+          if (!object(strip.main)) recordMissing(`${label}: main sends`);
+          else for (const [target, send] of entries(strip.main)) {
+            if (!numberKey(target) || !object(send) || typeof send.on !== "boolean") { recordMissing(`${label}: main send ${target}`); continue; }
+            if (!send.on) continue;
+            if (typeof send.pre !== "boolean") { recordMissing(`${label}: MAIN.${target} pre-fader setting`); continue; }
+            if (send.pre) items.push({
+              type: "pre-main", title: "Main send is pre-fader",
+              evidence: `${label} sends to MAIN.${target} with pre-fader enabled.`,
+              impact: "Moving the channel fader may not change this feed. A separate mix may be intentional.",
+              check: "Check that this main feed should be independent of the channel fader."
+            });
+          }
+          if (section === "ch") {
+            const flt = strip.flt;
+            if (!object(flt) || typeof flt.lc !== "boolean" || (flt.lc && (!Number.isFinite(flt.lcf) || flt.lcf <= 0))) recordMissing(`${label}: low-cut setting`);
+            else if (flt.lc && flt.lcf >= 250) items.push({
+              type: "low-cut", title: "High low-cut frequency",
+              evidence: `${label}: low-cut is on at ${Math.round(flt.lcf)} Hz.`,
+              impact: "This can reduce low-frequency body. It may be deliberate for the source or an unused channel.",
+              check: "Listen to the intended source and compare the filter setting with its purpose before adjusting it."
+            });
+          }
+        }
+      }
+      for (const [source, channels] of sources) {
+        if (channels.length > 1) items.push({
+          type: "shared-source", title: "Main input assigned to multiple channels",
+          evidence: `${source} is the main input for ${channels.join(", ")}.`,
+          impact: "The same source can be processed or mixed more than once. Split channels may be intentional.",
+          check: "Confirm each channel has a distinct purpose and check combined routing and sound."
+        });
+      }
+      return { items, missing, missingDetails };
+    }
+
+    function renderAdvice(analysis) {
+      const list = document.getElementById("advice-list");
+      list.replaceChildren();
+      const limit = 100;
+      document.getElementById("advice-summary").textContent = analysis.items.length
+        ? `${analysis.items.length} ${analysis.items.length === 1 ? "item" : "items"} to review. These settings may be intentional.`
+        : "No items matched these limited checks. Other issues may still exist.";
+      for (const item of analysis.items.slice(0, limit)) {
+        const li = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent = item.title;
+        li.append(title);
+        for (const [heading, text] of [["Setting", item.evidence], ["Why check", item.impact], ["Suggested check", item.check]]) {
+          const p = document.createElement("p");
+          const strong = document.createElement("strong");
+          strong.textContent = `${heading}: `;
+          p.append(strong, document.createTextNode(text));
+          li.append(p);
+        }
+        list.append(li);
+      }
+      const coverage = [];
+      if (analysis.missing) {
+        const label = analysis.missing === 1 ? "setting or section was" : "settings or sections were";
+        const extra = analysis.missing > analysis.missingDetails.length ? "; other missing entries are not listed" : "";
+        coverage.push(`${analysis.missing} ${label} missing or unreadable, so some checks could not be completed: ${analysis.missingDetails.join("; ")}${extra}.`);
+      }
+      if (analysis.items.length > limit) coverage.push(`Showing the first ${limit} of ${analysis.items.length} items.`);
+      document.getElementById("advice-coverage").textContent = coverage.join(" ");
+    }
+
     function svgElement(tag, attributes) {
       const element = document.createElementNS(svgNS, tag);
       for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
@@ -11076,7 +11187,9 @@ module.exports = __WEBPACK_EXTERNAL_MODULE__140__;
           throw new Error("This file is not valid snapshot JSON. Check that it is an uncompressed WING snapshot.");
         }
         const parsed = parseSnapshot(data);
+        const analysis = analyzeSnapshot(data);
         nodes = parsed.nodes; routes = parsed.routes;
+        renderAdvice(analysis);
         filter.value = "";
         selectedNode = null; zoom = 1; rotation = 0; traceDepth = 1; flowPlaying = false; flowFilter.value = ""; forceType.value = "";
         matrixSourcePage = 0; matrixTargetPage = 0; matrixAutoTarget = true;
