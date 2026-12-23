@@ -39,10 +39,31 @@
     .section-kicker { color: #5b8674; font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
     .section-title { margin-top: .25rem; font-size: 1.55rem; }
     .workspace { padding: clamp(1rem, 2vw, 1.5rem); margin-bottom: 1.15rem; }
-    .workspace:fullscreen { width: 100%; height: 100%; overflow: auto; margin: 0; border-radius: 0; background: #fff; }
-    .workspace:fullscreen .graph-wrap { max-height: 60dvh; }
+    .workspace:fullscreen { display: flex; flex-direction: column; width: 100%; height: 100%; overflow: auto; margin: 0; border-radius: 0; background: #fff; }
+    .workspace:fullscreen .section-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, 20rem) auto; align-items: end; flex: 0 0 auto; gap: .5rem; }
+    .workspace-tools { margin: 0; color: inherit; font-size: inherit; }
+    .workspace-tools-summary { display: none; }
+    .workspace:fullscreen .workspace-tools { flex: 0 1 auto; max-height: min(28dvh, 18rem); overflow: auto; border-bottom: 1px solid #dfe8e1; }
+    .workspace:fullscreen .workspace-tools-summary { display: list-item; padding-block: .35rem; }
+    .workspace:fullscreen .graph-wrap, .workspace:fullscreen #force-view,
+    .workspace:fullscreen #desk-view, .workspace:fullscreen #matrix-view { flex: 1 1 0; min-height: 0; max-height: none; }
+    .workspace:fullscreen #force-view:not([hidden]), .workspace:fullscreen #desk-view:not([hidden]),
+    .workspace:fullscreen #matrix-view:not([hidden]) { display: flex; flex-direction: column; }
+    .workspace:fullscreen #force-stage { flex: 1 1 0; min-height: 0; height: auto; }
+    .workspace:fullscreen #force-detail, .workspace:fullscreen #desk-detail { flex: 0 1 auto; max-height: 4rem; overflow: auto; }
+    .workspace:fullscreen .desk-groups, .workspace:fullscreen .matrix-wrap { flex: 1 1 0; min-height: 0; max-height: none; overflow: auto; }
+    .workspace:fullscreen > .hint { display: none; }
+    .workspace:fullscreen #map-explainer { flex: 0 1 auto; max-height: 15%; overflow: auto; margin-top: .5rem; }
     .fullscreen-view { display: none; }
-    .workspace:fullscreen .fullscreen-view { display: grid; width: min(100%, 20rem); margin-top: .5rem; }
+    .workspace:fullscreen .fullscreen-view { display: grid; width: min(100%, 20rem); }
+    .fullscreen-exit { display: none; }
+    .workspace:fullscreen .fullscreen-exit { display: inline-block; align-self: end; }
+    .workspace:fullscreen #fullscreen-map { display: none; }
+    @media (max-width: 48rem) {
+      .workspace:fullscreen .section-top { grid-template-columns: minmax(0, 1fr) auto; }
+      .workspace:fullscreen .section-top > div:first-child { grid-column: 1 / -1; }
+      .workspace:fullscreen .summary { display: none; }
+    }
     .summary { color: #5b716a; font-size: .88rem; margin-top: .35rem; overflow-wrap: anywhere; }
     #warning:empty { display: none; }
     .graph-wrap { overflow: auto; border: 1px solid #dbe5df; border-radius: .75rem; background-color: #f8faf8; background-image: radial-gradient(#dbe7e0 1px, transparent 1px); background-size: 20px 20px; max-height: 68dvh; }
@@ -72,9 +93,9 @@
     .toolbar { display: flex; align-items: end; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap; margin-block: .75rem .5rem; }
     .toolbar .field { flex: 1 1 17rem; }
     .map-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; margin-bottom: .5rem; }
-    .map-controls button { min-width: 2.75rem; min-height: 2.75rem; border: 1px solid #b6c8be; border-radius: .55rem; background: #fff; padding: .5rem; color: #234a3c; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
-    .map-controls button:hover { background: #eaf3e9; }
-    .map-controls button:active { background: #dcebdd; }
+    .map-controls button, .fullscreen-exit { min-width: 2.75rem; min-height: 2.75rem; border: 1px solid #b6c8be; border-radius: .55rem; background: #fff; padding: .5rem; color: #234a3c; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
+    .map-controls button:hover, .fullscreen-exit:hover { background: #eaf3e9; }
+    .map-controls button:active, .fullscreen-exit:active { background: #dcebdd; }
     .mode-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin: .5rem 0; }
     .mode-controls .field { flex: 1 1 12rem; }
     .mode-controls button, .matrix-controls button, .mix-strip { min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid #b6c8be; border-radius: .55rem; background: #fff; color: #234a3c; font: inherit; cursor: pointer; }
@@ -100,7 +121,6 @@
     .matrix-wrap thead th:first-child { z-index: 3; }
     .matrix-wrap button { min-width: 2.75rem; min-height: 2.75rem; border: 1px solid #397f5b; border-radius: .4rem; background: #e5f3e7; color: #174e38; font: inherit; cursor: pointer; }
     #force-stage { width: 100%; height: clamp(24rem, 62dvh, 42rem); border: 1px solid #dbe5df; border-radius: .75rem; background: #f8faf8; }
-    .workspace:fullscreen #force-stage { height: 55dvh; }
     .force-check { display: flex; align-items: center; gap: .45rem; min-height: 2.75rem; }
     .force-check input { width: 1.15rem; height: 1.15rem; }
     #force-detail { padding: .75rem; background: #f2f6f2; border-radius: .6rem; overflow-wrap: anywhere; }
@@ -217,7 +237,10 @@
             <div id="summary" class="summary"></div>
           </div>
           <div class="field fullscreen-view"><label for="fullscreen-view-mode">Choose a view</label><select id="fullscreen-view-mode"></select></div>
+          <button type="button" class="fullscreen-exit" id="fullscreen-exit">Exit full screen</button>
         </div>
+        <details class="workspace-tools" open>
+        <summary class="workspace-tools-summary">Routing controls (scroll when open)</summary>
         <p id="warning" class="muted"></p>
         <div class="toolbar">
           <div class="field">
@@ -257,6 +280,7 @@
         </ul>
         <p id="map-status" class="map-status" role="status">Showing all connections.</p>
         <p id="fullscreen-message" class="map-status" role="status"></p>
+        </details>
         <div class="graph-wrap" role="region" aria-label="Scrollable routing diagram" tabindex="0">
           <svg id="graph" role="group" aria-label="Snapshot routing network. Select a point to focus its connected paths."></svg>
         </div>
@@ -277,7 +301,7 @@
         </div>
         <p class="hint" id="diagram-hint">The diagram fits its width automatically. Use zoom or Actual size to read details. Use arrow keys to move between diagram points and Enter or Space to select. Scroll to explore; use Reset view to return. Configured routes may not carry audio. The same routes are listed below.</p>
         <p class="hint" id="force-hint" hidden>Use the point selector to explore connections with a keyboard, or use the connection table below. Zoom in to separate nearby points. Configured routes may not carry audio.</p>
-        <details>
+        <details id="map-explainer">
           <summary>What does this map show?</summary>
           <p>Shows configured input patches, enabled sends and output patches. Dashed lines are alternate inputs; both input choices are shown. Routing does not guarantee audible signal: mutes, faders, automatic source switching and processing are not evaluated. Bus, main and matrix output patches are shown separately using their stored source numbers; these numbers are not mapped to mix strips. Effects, monitor and matrix direct-input routing are not included.</p>
         </details>
@@ -11132,12 +11156,14 @@ module.exports = __WEBPACK_EXTERNAL_MODULE__140__;
     graphWrap.addEventListener("pointercancel", () => { panStart = null; });
     const mapPanel = document.getElementById("map-panel");
     const fullscreenButton = document.getElementById("fullscreen-map");
+    const fullscreenExit = document.getElementById("fullscreen-exit");
     const fullscreenMessage = document.getElementById("fullscreen-message");
-    fullscreenButton.addEventListener("click", async () => {
+    async function toggleFullscreen() {
       fullscreenMessage.textContent = "";
       try {
         if (document.fullscreenElement === mapPanel) {
           await document.exitFullscreen();
+          fullscreenButton.focus();
         } else if (document.fullscreenEnabled && typeof mapPanel.requestFullscreen === "function") {
           await mapPanel.requestFullscreen();
         } else {
@@ -11145,12 +11171,21 @@ module.exports = __WEBPACK_EXTERNAL_MODULE__140__;
         }
       } catch (error) {
         fullscreenMessage.textContent = "Full screen could not be changed. You can continue using the map here.";
+        if (document.fullscreenElement === mapPanel) {
+          mapPanel.querySelector(".workspace-tools").open = true;
+          fullscreenMessage.scrollIntoView({ block: "nearest" });
+        }
       }
-    });
+    }
+    fullscreenButton.addEventListener("click", toggleFullscreen);
+    fullscreenExit.addEventListener("click", toggleFullscreen);
     document.addEventListener("fullscreenchange", () => {
       const active = document.fullscreenElement === mapPanel;
+      const tools = mapPanel.querySelector(".workspace-tools");
+      tools.open = !active;
       fullscreenButton.textContent = active ? "Exit full screen" : "Full screen";
       fullscreenButton.setAttribute("aria-pressed", String(active));
+      if (!active && document.activeElement === fullscreenExit) fullscreenButton.focus();
       if (forceGraph && viewMode.value === "force") requestAnimationFrame(() => { if (forceGraph) { forceGraph.resize(); forceGraph.fit(undefined, 45); } });
     });
     if (typeof ResizeObserver === "function") {
